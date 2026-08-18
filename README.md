@@ -83,10 +83,16 @@ which runs entirely in your browser (your file never leaves the page).
 
 ## Measured, not claimed
 
-Benchmarked against **Docling** and **Unstructured** over 446 real files across
-all 36 formats — the full methodology, the disclosed environment, and the axes
-chunk-engine *loses* are published at
-[chunkengine.dev/benchmarks](https://www.chunkengine.dev/benchmarks).
+Benchmarked against **Docling** and **Unstructured** over a full 654-file corpus
+on a neutral x86 box, with each competitor running its **full documented
+install**. chunk-engine read 634 of 637 legitimate documents (99.5%) and all 31
+format directories, against 78% and 68%. On the files all three could read it is
+**84–121× faster** by median time per file.
+
+The methodology, the disclosed environment, the three documents chunk-engine
+*could not* read, and what the run does **not** measure are all published at
+[chunkengine.dev/benchmarks](https://www.chunkengine.dev/benchmarks) — and every
+figure there re-derives from raw results committed next to the report.
 
 ## This repository
 

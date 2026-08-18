@@ -63,6 +63,61 @@ function streamChunks(
   streaming for some formats; see [Streaming](/docs/streaming).
 </Callout>
 
+### fitTokens
+
+```ts
+function fitTokens(
+  chunks: Iterable<Chunk>,
+  counter: TokenCounter,
+  budget: number,
+  opts?: FitOptions,
+): Chunk[];
+```
+
+Takes `getChunks` output and re-fits it so **no chunk exceeds `budget`** under
+*your* tokenizer. `counter` is any `(text: string) => number` — `gpt-tokenizer`,
+a transformers.js tokenizer, or something you wrote.
+
+```ts
+import { getChunks, fitTokens } from "js-chunks";
+import { encode } from "gpt-tokenizer";
+
+const chunks = await getChunks("report.pdf");
+const fitted = fitTokens(chunks, (s) => encode(s).length, 512);
+```
+
+The chunks keep their `contentType` and `metadata`, including the repeated table
+headers that make a retrieved row interpretable — which is the difference
+between this and running a text splitter over the raw document.
+
+This is the **only synchronous export** in the package: pure TypeScript, no
+wasm, no I/O, so it behaves identically in Node, Bun, Deno and the browser.
+
+<Callout type="warn" title="Parity-exempt by design">
+  Every other API in this library produces byte-identical output across
+  py-chunks, js-chunks and rs-chunks. **`fitTokens` does not, and cannot.** Its
+  output depends on the token counter you pass, and tokenizers differ between
+  languages — so putting a token budget in the engine would either vendor the
+  wrong tokenizer for your embedding model or quietly break the byte-identical
+  guarantee. Characters are parity-safe; tokens are not.
+
+  py-chunks ships the same helper as
+  [`fit_tokens`](/docs/api-reference/python#fit_tokens--fit-chunks-to-a-token-budget)
+  — a separate implementation with the same behaviour, not a shared one.
+</Callout>
+
+Split chunks gain `fit_part` / `fit_total` in their metadata. The input is never
+mutated. Bad arguments — a budget below 1, a negative `minTokens`, a
+non-function `counter`, or an unrecognised `split` / `merge` / `mergeMetadata` /
+`oversize` — throw `ChunkError` with `kind: "invalid-arg"`.
+
+<Callout title="Bigger chunks are not automatically better">
+  It is tempting to raise `minTokens` to pack chunks fuller. Measured on this
+  project's own corpus, raising budget utilisation from 46% to 95% **halved**
+  token-level precision with no gain in answerability. Use `minTokens` to remove
+  genuinely useless fragments, not to fill the budget.
+</Callout>
+
 ### The host-parsed PDF family
 
 For callers who already parsed a PDF with some other tool and want
@@ -141,6 +196,32 @@ interface ChunkOptions {
 There is no JavaScript equivalent of py-chunks' `delimiter` / `encoding` /
 `rows_per_chunk` arguments — CSV and spreadsheet knobs are not exposed through
 this surface.
+
+### TokenCounter and FitOptions
+
+```ts
+type TokenCounter = (text: string) => number;
+
+interface FitOptions {
+  /** Merge chunks below this many tokens into the next one. `0` disables. */
+  minTokens?: number;
+  merge?: "forward" | "none";
+  split?: "sentence" | "paragraph" | "hard";
+  mergeMetadata?: "first" | "union";
+  oversize?: "split" | "keep" | "error";
+  /** Never merge across a change in `boundaryKeys`. Default `true`. */
+  respectBoundaries?: boolean;
+  /** Default `["section_heading", "page_number", "sheet_name"]`. */
+  boundaryKeys?: readonly string[];
+}
+```
+
+`respectBoundaries` is on by default because merging across a section, page or
+sheet makes the surviving metadata a lie — and it is the fastest way to destroy
+the table-header repetition that makes a retrieved row interpretable.
+`mergeMetadata: "first"` keeps the leading chunk's values and never invents one;
+`"union"` collects differing values into an array, so a chunk spanning two pages
+reports both rather than claiming one.
 
 ### ChunkMode
 

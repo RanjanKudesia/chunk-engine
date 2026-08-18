@@ -40,6 +40,10 @@ export function useChunkRun({
 
   React.useEffect(() => {
     if (!file) {
+      /* eslint-disable-next-line react-hooks/set-state-in-effect --
+         see use-document-markdown:
+         this clears state produced by the async run below, which has no
+         render-time equivalent. */
       setResult(null);
       return;
     }

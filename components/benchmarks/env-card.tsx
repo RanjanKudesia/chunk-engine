@@ -32,9 +32,8 @@ export function EnvCard() {
         {BENCHMARK_ENV.caveat}
       </p>
       <p className="mt-2 text-xs text-muted-foreground">
-        Every figure on this page is from the {BENCHMARK_ENV.date} run, except
-        prose sentence-integrity, which is from {BENCHMARK_ENV.proseDate} — the
-        engine work between the two runs did not touch it.
+        Every figure on this page comes from the {BENCHMARK_ENV.date} run and
+        re-derives from its committed raw results.
       </p>
     </div>
   );

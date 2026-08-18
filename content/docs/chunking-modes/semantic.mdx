@@ -45,10 +45,24 @@ Prefix matching is ASCII case-insensitive.
 <Callout type="warn" title="The 1,500-character cap overrides every signal">
   Before any signal is evaluated, the chunker checks
   `chunk_chars + block_chars + 2 > 1500`. If that is true the chunk is closed —
-  no matter how strong the continuity signal would have been. A semantic chunk
-  therefore never exceeds **1,500 characters**, and a long run of clearly
-  related prose will still be split. This is the single most common reason a
-  boundary looks "wrong".
+  no matter how strong the continuity signal would have been, and a long run of
+  clearly related prose will still be split. This is the single most common
+  reason a boundary looks "wrong".
+
+  **The one exception is an indivisible unit.** The cap is applied *between*
+  blocks, so a chunk is only ever closed at a block boundary. A single block
+  that is itself larger than 1,500 characters — a wide spreadsheet row, a large
+  markdown table, one long code fence — is emitted whole and exceeds the cap,
+  because splitting inside it would corrupt the record. Everything else is
+  bounded at 1,500.
+</Callout>
+
+<Callout title="Spreadsheets">
+  On spreadsheets `semantic` groups rows by a detected category column and emits
+  `semantic_group` chunks. Those groups are bounded by the same 1,500-character
+  cap, split at row boundaries; a group larger than the cap becomes several
+  chunks that share one `group_index`. A single row wider than the cap is
+  indivisible and is emitted whole, as above.
 </Callout>
 
 ## The emitted vocabulary

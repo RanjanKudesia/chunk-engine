@@ -67,11 +67,15 @@ plainly:
   CSV mode. The exceptions run both ways: `.doc` and `.ppt` emit it in *all*
   modes, while DOCX omits it in `section`, `semantic` and `sliding_window`.
   If you need a stable position, use the index of the array you were handed.
-- **`total_chunks` is emitted by `.doc` and `.ppt` only** — plus one edge case:
-  DOCX `page_aware` adds `chunk_index` + `total_chunks` **only to the parts of a
-  page that had to be split**, where they mean "part 1 of 2 of this page", not a
-  document-wide position. A `lists.docx` run at default parameters returns seven
-  page chunks, of which exactly two carry those keys.
+- **`total_chunks` is emitted by `.doc` and `.ppt` in every mode**, and by the
+  **whole DOCX family** (`.docx`, `.docm`, `.dotx`, `.dotm`) in **`section` and
+  `page_aware`** — measured across the fixture corpus 2026-08-16. In those two
+  DOCX modes it means "part *i* of *n* **of this section / this page**", not a
+  document-wide position, and it appears **only on units that had to be split**:
+  a `lists.docx` run at default parameters returns seven page chunks, of which
+  exactly two carry the keys. No other format emits it.
+  Treat it as a split marker, never as a document length — for a stable
+  document-wide position, use the index of the array you were handed.
 - **Image chunks are not always where you expect.** DOCX places each image chunk
   at its anchoring paragraph's position (indices 4 and 5 of 13 in
   `all_round.docx`). Every other image-bearing format puts **all** image chunks
@@ -81,13 +85,31 @@ plainly:
 
 ## Chunk size
 
-Chunks target a maximum of **1,200 characters**, widening to **1,550** when a
-short trailing paragraph is merged in rather than emitted as an orphan
-fragment. The bound is deliberate: a single 10,000-character chunk breaks the
-size contract every embedding model depends on, so **oversized structures are
-split, not kept whole** — a table larger than the budget becomes a run of
-`table` chunks, an oversized list or code block a run of bounded `bullet_list`
-/ `code_block` chunks.
+In the **structural pipeline** — `default` / `structural` / `section`, which is
+what most formats run through — chunks target a maximum of **1,200 characters**,
+widening to **1,550** when a short trailing paragraph is merged in rather than
+emitted as an orphan fragment. The bound is deliberate: a single
+10,000-character chunk breaks the size contract every embedding model depends
+on, so **oversized structures are split, not kept whole** — a table larger than
+the budget becomes a run of `table` chunks, an oversized list or code block a
+run of bounded `bullet_list` / `code_block` chunks.
+
+<Callout type="warn" title="The 1,200/1,550 figures are per-mode, not global">
+  Three modes bound their output differently, and reading 1,200 as a
+  library-wide guarantee will surprise you:
+
+  | mode | what bounds a chunk |
+  |---|---|
+  | `default` · `structural` · `section` | 1,200 chars, widening to 1,550 |
+  | `semantic` | the 1,500-character cap (see [semantic](/docs/chunking-modes/semantic)) |
+  | `page_aware` | **paragraph count, not characters** — `paragraphs_per_page` (default 15). A page of 15 long paragraphs is legitimately several thousand characters. |
+  | `sliding_window` | `window_size` blocks, not characters |
+  | `row` (spreadsheets / CSV) | `rows_per_chunk`; `max_chunk_chars` caps `table` / `sheet` / `page_aware` spreadsheet chunks only |
+
+  Measured across the fixture corpus in `section` mode: 4 chunks out of hundreds
+  of files exceed 2,000 characters, and every one is a single atomic unit — the
+  exception described below, not a leak in the bound.
+</Callout>
 
 What the engine never does is cut through an **atomic unit**: a table split
 always lands between rows, a list split between items, a code split between

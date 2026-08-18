@@ -330,30 +330,34 @@ This case is Python-specific — it exists because Python upload objects
 to Python above to read it.
 </LangOnly>
 
-## Known limitation: angle-bracketed text in chunk content
+## Angle brackets: autolinks are kept, raw HTML is not
 
-<Callout type="warn" title="Angle-bracketed text is dropped from chunk content">
-  For the eleven formats that render through the shared Markdown pipeline —
-  **`.md`**, `.eml`, `.mbox`, `.msg`, `.odt`, `.odp`, `.rtf`,
-  `.json`/`.jsonl`/`.ndjson`, `.ipynb`, `.pdf` and `.epub` — text wrapped in
-  angle brackets is removed from `get_chunks` content, because the pipeline
-  treats `<…>` as raw inline HTML. `get_markdown` is **not** affected and
-  returns the full text. DOCX, TXT, HTML and the spreadsheet family use
-  separate chunkers and are unaffected.
+For the formats that render through the shared Markdown pipeline — **`.md`**,
+`.eml`, `.mbox`, `.msg`, `.odt`, `.odp`, `.rtf`, `.json`/`.jsonl`/`.ndjson`,
+`.ipynb`, `.pdf` and `.epub` — `get_chunks` follows CommonMark on angle
+brackets. DOCX, TXT, HTML and the spreadsheet family use separate chunkers and
+never had this behaviour.
 
-  **Markdown is affected, and it is the case most likely to bite you.** A `.md`
-  file containing `Use <Placeholder> and <bbb@ddd.com> and generic<T> here.`
-  chunks as `Use  and  and generic here.` For a real Markdown file this is
-  *correct CommonMark behaviour* — `<…>` is raw inline HTML by specification —
-  so it is a documented behaviour rather than a bug. It still costs you text
-  you probably meant to keep: escape (`\<T\>`), fence as code (`` `<T>` ``),
-  or read from `get_markdown`.
+| in the source | in chunk content | why |
+|---|---|---|
+| `<bbb@ddd.com>` | **kept** as `bbb@ddd.com` | CommonMark email **autolink** |
+| `<https://example.com>` | **kept** as the URL | CommonMark URI autolink |
+| `<span class="x">text</span>` | tags removed, `text` kept | raw inline HTML |
+| `<Placeholder>`, `generic<T>` | **removed** | raw inline HTML by specification |
 
-  For the other formats the source was never Markdown — the pipeline's own
-  renderer introduced the `<…>`, so the loss there is a genuine bug and is
-  being fixed. The most visible case is **email addresses in message headers**:
-  `From: John X. Doe <bbb@ddd.com>` chunks as `From: John X. Doe`.
+<Callout title="Fixed in 0.6.3">
+  Autolinks used to be classified as raw HTML and deleted, which silently
+  removed **34 email addresses from `.eml` chunk content, 210 from `.mbox` and
+  10 from `.msg`** — `**From:** John X. Doe <bbb@ddd.com>` arrived as
+  `From: John X. Doe`. They are now preserved. `get_markdown` was never
+  affected and is unchanged.
 </Callout>
+
+The remaining case is deliberate and correct for real Markdown: `<…>` **is**
+raw inline HTML by specification, so a text-only chunk is right to strip it.
+Plan for it if you write about `<T>`, `<placeholder>` or `<your-api-key>` —
+escape them (`\<T\>`), fence them as code (`` `<T>` ``), or read the text from
+`get_markdown`, which returns everything verbatim.
 
 ## Corrupt or unreadable files
 
@@ -403,6 +407,57 @@ except RuntimeError:
 Only Word 97–2003 `.doc` files are supported. A pre-Word 97 binary raises
 `RuntimeError: Pre-Word 97 .doc files are not supported. Convert to .docx
 first.` — convert it (e.g. via LibreOffice) and retry.
+
+## HTML that is not UTF-8
+
+An HTML document is decoded using **its own declared encoding**, so a
+`windows-1251` or `iso-8859-6` page reads correctly rather than failing or
+arriving as mojibake.
+
+The order is:
+
+1. a **BOM**, if present — decisive
+2. **valid UTF-8** — if the bytes decode as UTF-8, that wins
+3. the document's **`<meta charset=…>`** or
+   `<meta http-equiv="Content-Type" content="…; charset=…">`, read from the
+   first 1 KiB
+4. **detection** — the same UTF-16 / Windows-1252 ladder `.txt` uses
+
+Step 2 comes before the declaration on purpose. A file that is valid UTF-8 while
+declaring something else is mislabelled, and trusting the bytes that actually
+decode means this behaviour can never change the output of a document that was
+already correct.
+
+<Callout title="Changed in 0.6.3">
+  Earlier releases assumed UTF-8. Depending on which function you called, a
+  non-UTF-8 page either raised an I/O error or came back with every non-ASCII
+  byte replaced by `U+FFFD`. Both are fixed, and every entry point — path,
+  bytes, Markdown, and all seven chunking modes — now decodes identically.
+</Callout>
+
+## Files other parsers read that we do not
+
+A small number of well-formed files are rejected because the underlying parser
+does not cover that corner of the format. They **fail cleanly with a typed
+exception** — nothing crashes, nothing is silently truncated — but they will not
+chunk. Verified 2026-08-16 against py-chunks 0.6.2:
+
+| input | error | status |
+|---|---|---|
+| Some `.ods` with unusual table structure (e.g. LibreOffice's `matrix.ods`, `ManualColWidthRowHeight.ods`) | `Ods error: Expecting 'table-cell', found Text(…)` | open — spreadsheet-reader limitation |
+| Some `.xlsb` (e.g. Tika's `testEXCEL.xlsb`) | `malformed or unsupported spreadsheet (parser panic)` — caught, re-raised as a normal exception | open |
+| Certain damaged-xref PDFs | `Failed to parse PDF: Invalid cross-reference table` | open |
+
+<Callout title="Fixed in 0.6.2">
+  `Xls error: Invalid rich extended string length` (POI's `57456.xls`) is
+  **resolved** — the spreadsheet reader was upgraded and that file now opens.
+  If you hit a spreadsheet error on an older release, retry on current.
+</Callout>
+
+The practical guidance is the same as for any parse failure: catch the exception,
+log the path, and fall back to a converted copy (LibreOffice round-trips all of
+these). Do not treat a rejection as "the document is empty" — that distinction is
+what the typed exception exists to give you.
 
 <Callout type="warn" title="Images are batch-only">
   `list_images` / `listImages` is **not** accepted by the streaming entry points

@@ -1,0 +1,54 @@
+name: CI
+
+# Tier 1 of the two-tier plan (TECH_DEBT X1). This is the only one of the four
+# repos that is public and auto-deploys (Vercel on push), so a broken build here
+# is user-visible immediately — which is exactly why it should not be the one
+# repo without a pre-merge check.
+#
+# CLAUDE.md §4 requires `npm run build` to be **warning-clean**, so warnings are
+# treated as failures rather than noise.
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: lint · build (warning-clean)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Gating. The 17 problems this started with are gone: generated trees
+      # (.source/**, lib/js-chunks-web/**) are now ignored rather than linted,
+      # and each remaining react-hooks/set-state-in-effect site carries a
+      # scoped disable naming why the effect is the correct shape there.
+      - name: Lint
+        run: npm run lint
+
+      - name: Build and fail on any warning
+        run: |
+          set -o pipefail
+          npm run build 2>&1 | tee build.log
+          # Route names legitimately contain "error" (/docs/error-handling), so
+          # match warning/error markers at line start rather than anywhere.
+          if grep -qiE '^\s*(warn|warning|error)\b|Failed to compile' build.log; then
+            echo "::error::build emitted warnings or errors — CLAUDE.md §4 requires warning-clean"
+            grep -inE '^\s*(warn|warning|error)\b|Failed to compile' build.log | head -20
+            exit 1
+          fi
+          echo "build is warning-clean"

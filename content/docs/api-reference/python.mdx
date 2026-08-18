@@ -43,7 +43,7 @@ def get_chunks(
     sentences_per_chunk: int = 3,
     paragraphs_per_page: int = 15,
     delimiter: str | None = None,
-    encoding: str = "utf-8",
+    encoding: str = "auto",
     list_images: bool = False,
 ) -> list[dict] | ChunksResult
 ```
@@ -82,7 +82,7 @@ def stream_chunks(
     sentences_per_chunk: int = 3,
     paragraphs_per_page: int = 15,
     delimiter: str | None = None,
-    encoding: str = "utf-8",
+    encoding: str = "auto",
 )  # -> an iterator yielding chunk dicts
 ```
 
@@ -110,7 +110,7 @@ positional parameters:
 
 Every one of them then takes the same keyword-only block:
 `mode="default"`, `window_size=3`, `overlap=1`, `sentences_per_chunk=3`,
-`paragraphs_per_page=15`, `delimiter=None`, `encoding="utf-8"` — plus
+`paragraphs_per_page=15`, `delimiter=None`, `encoding="auto"` — plus
 `list_images=False` on the `get_chunks_*` five.
 
 `get_chunks_from_path` takes `file_path` positionally and does not accept a
@@ -133,7 +133,7 @@ half returns an iterator of `dict`.
 
 | Pair | Extensions | Signature after `file_path` |
 | --- | --- | --- |
-| `chunk_csv` / `stream_chunk_csv` | `.csv` | `mode="row", rows_per_chunk=10, window_size=5, overlap=1, include_headers=True, delimiter=None, encoding="utf-8", skip_empty_rows=True` |
+| `chunk_csv` / `stream_chunk_csv` | `.csv` | `mode="row", rows_per_chunk=10, window_size=5, overlap=1, include_headers=True, delimiter=None, encoding="auto", skip_empty_rows=True` |
 | `chunk_tsv` / `stream_chunk_tsv` | `.tsv` | same as CSV, but `delimiter="\t"` |
 | `chunk_doc` / `stream_chunk_doc` | `.doc` | standard |
 | `chunk_docx` / `stream_chunk_docx` | `.docx`, `.docm`, `.dotx`, `.dotm` | standard |
@@ -169,7 +169,7 @@ def chunk_csv(
     overlap: int = 1,
     include_headers: bool = True,
     delimiter: str | None = None,
-    encoding: str = "utf-8",
+    encoding: str = "auto",
     skip_empty_rows: bool = True,
 ) -> tuple[list[dict], dict]
 
@@ -286,6 +286,73 @@ The exception *type* matches js-chunks' `kind` in every case, so **branch on
 the exception type, not on the message** — that stays the right habit even now
 that the range wording agrees, because the two host-layer messages above still
 do not. See [Error Handling](/docs/error-handling).
+
+## `fit_tokens` — fit chunks to a token budget
+
+```python
+fit_tokens(
+    chunks, counter, budget, *,
+    min_tokens=0,
+    merge="forward",              # "forward" | "none"
+    split="sentence",             # "sentence" | "paragraph" | "hard"
+    merge_metadata="first",       # "first" | "union"
+    oversize="split",             # "split" | "keep" | "error"
+    respect_boundaries=True,
+    boundary_keys=("section_heading", "page_number", "sheet_name"),
+) -> list[dict]
+```
+
+Takes `get_chunks` output and re-fits it so **no chunk exceeds `budget`** under
+*your* tokenizer. `counter` is any `Callable[[str], int]` — tiktoken, a
+Transformers tokenizer, or something you wrote.
+
+```python
+import py_chunks, tiktoken
+
+enc = tiktoken.get_encoding("cl100k_base")
+chunks = py_chunks.get_chunks("report.pdf")
+fitted = py_chunks.fit_tokens(chunks, lambda s: len(enc.encode(s)), 512)
+```
+
+The chunks keep their `content_type` and `metadata`, including the repeated
+table headers that make a retrieved row interpretable — which is the difference
+between this and running a text splitter over the raw document.
+
+<Callout type="warn" title="Parity-exempt by design">
+  Every other API in this library produces byte-identical output across
+  py-chunks, js-chunks and rs-chunks. **`fit_tokens` does not, and cannot.**
+  Its output depends on the token counter you pass, and tokenizers differ
+  between languages — so putting a token budget in the engine would either
+  vendor the wrong tokenizer for your embedding model or quietly break the
+  byte-identical guarantee. Characters are parity-safe; tokens are not.
+
+  `js-chunks` ships the same helper as
+  [`fitTokens`](/docs/api-reference/javascript#fittokens) — a separate,
+  equally parity-exempt implementation, not a shared one.
+</Callout>
+
+### Parameters worth knowing
+
+| parameter | why you'd change it |
+|---|---|
+| `min_tokens` | Merge chunks below this into the next one. `0` (default) disables merging entirely — only oversized chunks are touched. |
+| `respect_boundaries` | On by default: never merge across a change of `section_heading`, `page_number` or `sheet_name`. Merging across them would make the surviving metadata a lie, and is the fastest way to destroy table-header repetition. |
+| `merge_metadata` | `"first"` keeps the leading chunk's values and never invents one. `"union"` collects differing values into a list, so a chunk spanning two pages reports both rather than claiming one. |
+| `oversize` | What to do when a single indivisible piece still exceeds the budget: `"split"` cuts it, `"keep"` emits it whole, `"error"` raises naming the chunk. |
+
+An unrecognised value for `merge`, `split`, `merge_metadata` or `oversize`
+raises `ValueError` rather than falling through to a default — a typo like
+`split="sentances"` would otherwise quietly pick a different strategy.
+
+Split chunks gain `fit_part` / `fit_total` in their metadata. The input list is
+never mutated.
+
+<Callout title="Bigger chunks are not automatically better">
+  It is tempting to raise `min_tokens` to pack chunks fuller. Measured on this
+  project's own corpus, raising budget utilisation from 46% to 95% **halved
+  token-level precision** with no gain in answerability. Use `min_tokens` to
+  remove genuinely useless fragments, not to fill the budget.
+</Callout>
 
 ## Related
 

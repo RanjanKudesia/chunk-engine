@@ -63,6 +63,9 @@ export function PlaygroundClient() {
 
   // Load the selected extension's sample whenever the extension changes.
   React.useEffect(() => {
+    /* eslint-disable-next-line react-hooks/set-state-in-effect --
+       loadSample is an async fetch of the sample file; every setState it
+       performs happens after an await, which the rule cannot see through. */
     loadSample();
   }, [loadSample]);
 

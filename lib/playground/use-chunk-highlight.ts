@@ -38,6 +38,10 @@ export function useChunkHighlight({
 
   // Reset the selection whenever the chunk set changes (new run).
   React.useEffect(() => {
+    /* eslint-disable-next-line react-hooks/set-state-in-effect --
+       clearing a selection that the new chunk set invalidated. Deriving it
+       during render would mean holding the previous chunks array in yet
+       another state slot purely to compare against. */
     setHovered(null);
     setPinned(null);
   }, [chunks]);

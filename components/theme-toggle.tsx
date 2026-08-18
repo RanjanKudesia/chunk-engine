@@ -14,6 +14,10 @@ export function ThemeToggle() {
   // first client render, so EVERY theme-dependent output (icon, aria-label,
   // click target) must stay neutral until mounted — otherwise server/client
   // markup diverges. See react.dev/link/hydration-mismatch.
+  /* eslint-disable-next-line react-hooks/set-state-in-effect --
+     the mounted-flag guard IS the
+     documented fix for a hydration mismatch: it must run exactly once, after
+     hydration, and there is nothing to derive it from during render. */
   React.useEffect(() => setMounted(true), []);
 
   const isDark = resolvedTheme === "dark";

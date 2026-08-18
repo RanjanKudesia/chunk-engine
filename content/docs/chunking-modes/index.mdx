@@ -132,7 +132,7 @@ Reachable only through the format-specific chunkers, not `get_chunks`:
 | `skip_empty_rows` | `true` | Drop blank rows. |
 | `serialize_as` | `key_value` | How a row is rendered (spreadsheets). |
 | `delimiter` | auto-detected | `,` `\t` `;` `\|` (CSV/TSV). |
-| `encoding` | `utf-8` | `utf-8` / `utf-8-bom` / `latin-1` / `windows-1252` (CSV). |
+| `encoding` | `auto` | `auto` / `utf-8` / `utf-8-bom` / `latin-1` / `windows-1252` (CSV). `auto` tries UTF-8 strictly, then detects (UTF-8-BOM, UTF-16 LE/BE, Windows-1252) exactly as the `.txt` path does — so a latin-1 CSV reads like a latin-1 `.txt` instead of raising. Naming an encoding explicitly still forces it. **HTML needs no parameter**: it reads its own `<meta charset>` (see [Error Handling](/docs/error-handling)). |
 
 See the [API Reference](/docs/api-reference) for the full signatures, and
 [Metadata Reference](/docs/metadata-reference) for the keys each mode writes.

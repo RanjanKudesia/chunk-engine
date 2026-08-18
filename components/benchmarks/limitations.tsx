@@ -18,9 +18,10 @@ export function Limitations() {
         ))}
       </ul>
       <p className="mx-auto mt-6 max-w-2xl text-center text-sm text-muted-foreground">
-        Every number here is from a single real run on the environment above —
-        no sampling, no cherry-picking. Absolute figures are Apple-Silicon
-        specific; a neutral x86 cloud run is a planned follow-up.
+        Every number on this page re-derives from{" "}
+        <code className="font-mono text-xs">extraction_coverage.json</code>,
+        committed next to its report. If a figure cannot be traced to a result
+        file, it does not belong here.
       </p>
     </>
   );
