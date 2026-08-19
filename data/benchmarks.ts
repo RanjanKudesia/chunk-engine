@@ -46,9 +46,16 @@ export const BENCHMARK_ENV = {
 };
 
 /* ---- Extraction coverage --------------------------------------------------
- * Counted over the 637 legitimate documents in 31 directories. Excluded: 5 .wps
- * (unsupported format), 3 Apache POI fuzz inputs, 7 encrypted/password-protected
- * files (unreadable by ANY tool without the password), 1 .odt that is not a zip.
+ * Counted over the 637 legitimate documents in 31 directories. Excluded: 17 files —
+ * 5 .wps (unsupported format), 3 Apache POI fuzz inputs, 8 password-protected files
+ * (unreadable by ANY tool without the password), 1 .odt that is not a zip.
+ *
+ * The count read "7 encrypted" until 2026-08-19, which did not add up: 654 - 16 = 638,
+ * not the 637 published beside it. The figures were right and the prose was wrong. Every
+ * excluded file is now enumerated by name and reason in the derived report, so the basis
+ * is auditable rather than asserted:
+ *   benchmarks/competitive/results/x86_full_654_c7_derived.json
+ *     -> summary.corpus.excluded_by_reason
  */
 export interface CoverageRow {
   tool: string;
