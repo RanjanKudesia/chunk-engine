@@ -40,7 +40,7 @@ export const BENCHMARK_ENV = {
   machine: "AMD EPYC 7543P · 4 vCPU · 15 GiB (neutral x86_64 VPS)",
   os: "Ubuntu 22.04.5 LTS · Linux 5.15 · glibc 2.35 · Python 3.13.15",
   runtimes:
-    "py-chunks 0.6.2+tree · docling 2.120.1 · unstructured 0.25.2 [all-docs] · LibreOffice 7.3.7.2",
+    "py-chunks 0.6.3 (built from the tree; the raw JSON records 0.6.2 because the run predates the version bump) · docling 2.120.1 · unstructured 0.25.2 [all-docs] · LibreOffice 7.3.7.2",
   caveat:
     "One run per file on a shared 4-vCPU VPS, so timings are indicative. Competitors run their full documented install — Unstructured with [all-docs], Docling with LibreOffice available.",
 };
@@ -110,7 +110,7 @@ export const speedPooled = {
   ],
 };
 
-/** Median seconds per file by family, same 411-file basis. */
+/** Median seconds per file by family, same 414-file basis. */
 export const speedByCategory = [
   { category: "PDF", n: 41, py: 0.036, docling: 15.59, unstructured: 1.006 },
   { category: "EPUB", n: 10, py: 0.021, docling: 1.024, unstructured: 14.346 },
