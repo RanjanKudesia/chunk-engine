@@ -22,6 +22,59 @@ is the newest release; for what a registry is serving right now, check
   files from 0.6.1.
 </Callout>
 
+## 0.6.4
+
+*Released 2026-09-02.* Token-budget features in the Python binding — no engine
+behaviour changes, so cross-SDK output is untouched.
+
+- **`fit_tokens` now holds its budget on every input.** The split ladder
+  bottoms out at a character-level bisection sized by your own counter, so
+  whitespace-free text — CJK prose, long URLs, base64, minified code — can no
+  longer be silently emitted over budget as one indivisible run. Parts
+  reassemble losslessly.
+- **Pass the tokenizer you're holding.** `counter` accepts a tiktoken
+  `Encoding`, a HuggingFace tokenizer, an encoding or model name string
+  (`"cl100k_base"`, `"gpt-4"`, a HF id), or a plain `str -> int` callable.
+  Name resolution imports tiktoken/transformers lazily; HuggingFace counters
+  default to `add_special_tokens=False`. Exported as
+  `py_chunks.coerce_counter` too.
+- **`fit_tokens(..., overlap=)`** — an `int` token count or a fraction of the
+  budget, shared between the parts of a chunk that had to be split. Scoped
+  within one engine chunk on purpose (overlapping across chunks would smear
+  metadata and structural boundaries), and overlapped parts still respect the
+  budget — asserted by test, not assumed.
+- **`chunk_text(text)`** — chunk a bare string through the plain-text
+  pipeline, no file or extension. Composes with `fit_tokens`.
+
+## 0.6.3
+
+*Released 2026-09-01.* Twenty correctness fixes across seventeen formats, from
+a per-format review of the engine against each format's specification. Every
+fix ships with a test that fails without it. Highlights:
+
+- **Silent data loss closed**: a spreadsheet header heuristic that deleted
+  every row above a deep "header" row (one sheet lost 329 of 331 rows with no
+  error); `.ppt` emitting slides deleted by earlier saves as live content
+  (`total_slides` 305 for a 14-slide deck); CSV/TSV records beginning `#`
+  silently dropped; `.docx` tabs and symbol-font glyphs producing no output;
+  notebook image payloads in Jupyter's split-line form dropped; GeoJSON-style
+  envelope keys deleted around the record array.
+- **Corruption closed**: RTF no longer synthesises a character from two
+  unrelated unpaired surrogates; non-UTF-8 HTML and text now decode via a
+  statistical charset detector instead of a blanket Windows-1252 fallback
+  (a windows-1251 page went from 927 mojibake runs to fully recovered);
+  JSON object members keep document order; PDF honours `/CropBox` so
+  out-of-page pre-press bands are no longer extracted (clipping only under an
+  author-declared crop); mailbox splitting no longer turns a body line
+  starting with `From ` into a phantom message; `text/css` resources in HTML
+  email are no longer inlined as prose; a comment inside a hyperlink in
+  `.odt` no longer crashes the caller.
+- `.msg` recipient types are read at their specified offset, so `Cc:` lines
+  reappear; EPUB image order is deterministic; slide-number/date placeholder
+  caches in PowerPoint are no longer emitted as slide text.
+- `pip install py-chunks` 0.6.2 could abort the host process on a malformed
+  `.xls`; 0.6.3 returns a catchable error.
+
 ## 0.6.2
 
 *Released 2026-08-08.* Argument validation, error-contract completeness and a

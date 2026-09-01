@@ -292,6 +292,8 @@ do not. See [Error Handling](/docs/error-handling).
 ```python
 fit_tokens(
     chunks, counter, budget, *,
+    overlap=0,                    # int tokens, or a fraction 0 < f < 1 of budget
+    tokenizer_kwargs=None,        # forwarded to the tokenizer's encode()
     min_tokens=0,
     merge="forward",              # "forward" | "none"
     split="sentence",             # "sentence" | "paragraph" | "hard"
@@ -303,15 +305,53 @@ fit_tokens(
 ```
 
 Takes `get_chunks` output and re-fits it so **no chunk exceeds `budget`** under
-*your* tokenizer. `counter` is any `Callable[[str], int]` — tiktoken, a
-Transformers tokenizer, or something you wrote.
+*your* tokenizer. That guarantee holds for every input, including
+whitespace-free text — CJK prose, long URLs, base64 — because the split ladder
+bottoms out at a character-level bisection sized by your own counter. (Before
+0.6.4 an indivisible whitespace-free run was silently emitted over budget.)
+
+`counter` is anything you're likely to be holding — coercion is built in:
 
 ```python
 import py_chunks, tiktoken
 
 enc = tiktoken.get_encoding("cl100k_base")
 chunks = py_chunks.get_chunks("report.pdf")
-fitted = py_chunks.fit_tokens(chunks, lambda s: len(enc.encode(s)), 512)
+
+fitted = py_chunks.fit_tokens(chunks, enc, 512)            # an Encoding
+fitted = py_chunks.fit_tokens(chunks, "cl100k_base", 512)  # an encoding name
+fitted = py_chunks.fit_tokens(chunks, "gpt-4", 512)        # a model name
+fitted = py_chunks.fit_tokens(chunks, hf_tokenizer, 512)   # a HF tokenizer
+fitted = py_chunks.fit_tokens(chunks, my_callable, 512)    # str -> int
+```
+
+Name strings resolve through tiktoken first, then `transformers` (each imported
+lazily, only if needed); HuggingFace counters default to
+`add_special_tokens=False` so BOS/EOS tokens are not billed to every chunk —
+override via `tokenizer_kwargs`. `overlap` shares tokens between the parts of a
+chunk that had to be split; it is deliberately scoped *within* one engine chunk
+(overlapping across chunks would smear their metadata and structural
+boundaries), and overlapped parts still respect `budget` — that is asserted,
+not assumed.
+
+The same coercion is exported as `py_chunks.coerce_counter(counter,
+tokenizer_kwargs=None)` if you want the `str -> int` for your own use.
+
+## `chunk_text` — chunk a bare string
+
+```python
+chunk_text(text, *, mode="default", window_size=3, overlap=1,
+           sentences_per_chunk=3, paragraphs_per_page=15) -> list[dict]
+```
+
+No file, no extension: the string runs through the plain-text pipeline exactly
+as a `.txt` file's bytes would, so every mode and metadata key matches `.txt`
+behaviour. (`get_chunks("some prose")` deliberately raises — a path-taking API
+must never guess whether a string is a path or a document.) Composes with
+`fit_tokens` for a token budget:
+
+```python
+fitted = py_chunks.fit_tokens(py_chunks.chunk_text(text), "cl100k_base", 512)
 ```
 
 The chunks keep their `content_type` and `metadata`, including the repeated
