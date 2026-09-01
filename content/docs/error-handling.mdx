@@ -421,7 +421,14 @@ The order is:
 3. the document's **`<meta charset=…>`** or
    `<meta http-equiv="Content-Type" content="…; charset=…">`, read from the
    first 1 KiB
-4. **detection** — the same UTF-16 / Windows-1252 ladder `.txt` uses
+4. **detection** — the same ladder `.txt` uses: BOM-less UTF-16 from the NUL
+   pattern, then a statistical charset detector for 8-bit encodings
+
+Step 3 reads only the first 1 KiB because that is what the HTML standard's
+prescan specifies. A declaration further into the file is therefore missed by
+step 3 and settled by step 4, which is why the detector matters: it previously
+decoded every 8-bit document as Windows-1252 regardless of content, so a
+windows-1251 page returned mojibake rather than Cyrillic.
 
 Step 2 comes before the declaration on purpose. A file that is valid UTF-8 while
 declaring something else is mislabelled, and trusting the bytes that actually
