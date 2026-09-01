@@ -11,6 +11,10 @@ export function useDocumentMarkdown(file: PlayFile | null): string {
 
   React.useEffect(() => {
     if (!file) {
+      /* eslint-disable-next-line react-hooks/set-state-in-effect --
+         clearing state the async
+         branch below owns. The value cannot be derived during render because
+         it is the result of an await. */
       setDocHtml("");
       return;
     }

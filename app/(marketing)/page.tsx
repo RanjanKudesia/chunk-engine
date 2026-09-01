@@ -8,7 +8,6 @@ import { Section } from "@/components/section";
 import { InstallTabs } from "@/components/install-tabs";
 import { LangCode } from "@/components/lang-code";
 import { Hero } from "@/components/landing/hero";
-import { BenchmarkBars } from "@/components/landing/benchmark-bars";
 import { FormatGrid } from "@/components/landing/format-grid";
 import { ChunkVisualizer } from "@/components/landing/chunk-visualizer";
 import { RagProblem } from "@/components/landing/rag-problem";
@@ -30,11 +29,23 @@ export default function Home() {
 
       {/* 2 — Benchmarks */}
       <Section
-        eyebrow="Performance"
+        eyebrow="Coverage"
         title="Milliseconds, not seconds"
-        description="A Rust core does the parsing and segmentation. Measured over 473 real files against its peers, Docling and Unstructured — see the full benchmark."
+        description="A Rust core does the parsing and segmentation. On a neutral x86 box, over the files all three tools could read, chunk-engine is 84-121x faster than Docling and Unstructured by median time per file — and reads formats they skip."
       >
-        <BenchmarkBars />
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-sm text-muted-foreground">
+            Across a full 654-file corpus it read 634 of 637 legitimate
+            documents and every one of 31 format directories, against 78% and
+            68% for peers running their full documented install. The three it
+            missed are named on the benchmark page.
+          </p>
+          <Button asChild variant="outline" className="mt-6">
+            <Link href="/benchmarks">
+              See the benchmark <ArrowRight className="size-4" />
+            </Link>
+          </Button>
+        </div>
       </Section>
 
       {/* 3 — The RAG problem */}

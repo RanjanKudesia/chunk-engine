@@ -55,6 +55,10 @@ export function useRenderedDocument({
   // PDF: build a blob URL for the browser-native viewer.
   React.useEffect(() => {
     if (ext !== "pdf" || !file || !file.name.toLowerCase().endsWith(".pdf")) {
+      /* eslint-disable-next-line react-hooks/set-state-in-effect --
+         the blob URL is created and
+         revoked by this effect; clearing it here keeps creation and teardown
+         in one place. */
       setPdfUrl(null);
       return;
     }

@@ -21,6 +21,10 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     try {
       const saved = localStorage.getItem(STORAGE_KEY) as LangId | null;
       if (saved === "py" || saved === "js" || saved === "rs") {
+        /* eslint-disable-next-line react-hooks/set-state-in-effect --
+           localStorage does not
+           exist during SSR, so the stored language can only be read after
+           mount. Reading it during render would break hydration. */
         setLangState(saved);
       }
     } catch {

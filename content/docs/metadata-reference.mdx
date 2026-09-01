@@ -189,8 +189,7 @@ becomes 50k independently embeddable chunks — pair it with
 ```text
 cpython_msg_01_plain.eml → 2 chunks
   [heading]          This is a test message
-  [plain_paragraph]  From: John X. Doe / To: bbb@zzz.org / Date: … / Hi, …
-                     ^ the sender's <bbb@ddd.com> is missing — see the note below
+  [plain_paragraph]  From: John X. Doe bbb@ddd.com / To: bbb@zzz.org / Date: … / Hi, …
 
 mimekit_simple.mbox → 18 chunks
   [heading]          Mailbox — 3 messages          (no message_index)
@@ -204,33 +203,27 @@ chunk** rather than in `document_metadata` — "which message is this from?" is 
 lookup, not a string-parse. `in_reply_to` and `references` are lists of
 message-ids, so a thread can be rebuilt without re-parsing the source.
 
-<Callout type="warn" title="Angle-bracketed text is dropped from chunk content">
-  The chunk output above is real, and it shows the defect: the source reads
-  `From: John X. Doe <bbb@ddd.com>`, but the address is gone from the chunk.
-  For the eleven formats that render through the shared Markdown pipeline —
+<Callout title="Angle brackets: autolinks are kept, raw HTML is not">
+  The chunk output above is real. `<bbb@ddd.com>` survives because CommonMark
+  calls that an **autolink**, not raw HTML — as it does `<https://example.com>`.
+  Both reach `get_chunks` as their own text. (This was a defect until 0.6.3: the
+  pipeline classified them as tags and deleted them, losing 34 addresses across
+  `.eml`, 210 across `.mbox` and 10 across `.msg`.)
+
+  **Text that is neither an autolink nor a real tag is still removed**, and for
+  `.md` that is correct CommonMark: `Use <Placeholder> and <bbb@ddd.com> and
+  generic<T> here.` chunks as `Use  and bbb@ddd.com and generic here.` — the
+  address is kept, `<Placeholder>` and `<T>` are not, because the specification
+  says `<…>` is raw inline HTML. Plan for it if you write about `<T>`,
+  `<placeholder>` or `<your-api-key>`: escape them (`\<T\>`), fence them as
+  code (`` `<T>` ``), or read the text from `get_markdown`.
+
+  This applies to the formats that render through the shared Markdown pipeline —
   `.md`, `.eml`, `.mbox`, `.msg`, `.odt`, `.odp`, `.rtf`,
-  `.json`/`.jsonl`/`.ndjson`, `.ipynb`, `.pdf` and `.epub` — text wrapped in
-  angle brackets is removed from `get_chunks` content, because the pipeline
-  treats `<…>` as raw inline HTML. `get_markdown` is **not** affected and
-  returns `**From:** John X. Doe <bbb@ddd.com>` in full.
-
-  **`.md` is on that list, and it is the case most likely to bite you.** A
-  Markdown file containing `Use <Placeholder> and <bbb@ddd.com> and generic<T>
-  here.` chunks as `Use  and  and generic here.` — three losses in one line.
-  For a *real* Markdown file this is **correct CommonMark behaviour**: `<…>` is
-  raw inline HTML by specification, and the pipeline is right to strip it in a
-  text-only chunk. That is why it is a documented behaviour for `.md` rather
-  than a bug. It is still a behaviour you have to plan for, because `<T>`,
-  `<placeholder>` and `<your-api-key>` are ordinary technical-writing content.
-  Escape them (`\<T\>`), fence them as code (`` `<T>` ``), or read the text
-  from `get_markdown` if you need them in the embeddable string.
-
-  For the other formats on the list the source was never Markdown — the
-  pipeline's own renderer introduced the `<…>`, so the loss is a genuine bug
-  and is being fixed; the examples on this page will be regenerated then.
-  **The metadata is unaffected** — `document_metadata.from` on these same
-  chunks reads `"John X. Doe <bbb@ddd.com>"` in full, so routing and filtering
-  by address still work. It is only the embeddable chunk text that loses it.
+  `.json`/`.jsonl`/`.ndjson`, `.ipynb`, `.pdf` and `.epub`. DOCX, TXT, HTML and
+  the spreadsheet family use separate chunkers and never had the behaviour.
+  **The metadata is unaffected either way** — `document_metadata.from` reads
+  `"John X. Doe <bbb@ddd.com>"` in full.
 </Callout>
 
 **RTF** — headings come from paragraph *styles*, not inline markup, so a

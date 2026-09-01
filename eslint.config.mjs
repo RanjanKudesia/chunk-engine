@@ -12,6 +12,13 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated, not authored — linting them reports defects nobody can fix in
+    // this repo, and any fix is overwritten on the next generate.
+    //   .source/**            — written by Fumadocs from content/docs
+    //   lib/js-chunks-web/**  — the vendored wasm-bindgen glue, copied from
+    //                           js-chunks/pkg-web (see PLAYGROUND.md)
+    ".source/**",
+    "lib/js-chunks-web/**",
   ]),
 ]);
 

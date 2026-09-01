@@ -26,8 +26,9 @@ per-language page.
 | Iterate chunks | `stream_chunks(source, …)` | `streamChunks(source, opts?)` | `formats::<fmt>::stream(path, …)` — per format |
 | One known format | `chunk_docx(path, …)` and 17 more pairs | — (route by `filename`) | `formats::docx::chunk(…)`, `chunk_with_options(…)` |
 | Host-parsed PDF Markdown | — | `chunkPdfMarkdown`, `chunkPdfMarkdownWithImages`, `normalizePdfMarkdown` | — |
+| Fit chunks to a token budget | `fit_tokens(chunks, counter, budget, …)` | `fitTokens(chunks, counter, budget, opts?)` | — |
 
-Two asymmetries are real and deliberate, not gaps in this table:
+Three asymmetries are real and deliberate, not gaps in this table:
 
 - **Rust has no path-based image entry point at the dispatch level.** The
   crate re-exports six functions; the two `*_with_images_*` ones take bytes.
@@ -36,6 +37,12 @@ Two asymmetries are real and deliberate, not gaps in this table:
 - **Rust has no dispatch-level streaming.** Streaming is per-format
   (`formats::csv::stream`, `formats::pdf::stream`, …) because the iterator
   types differ per format. See [Streaming](/docs/streaming).
+- **Token fitting is per-SDK and parity-exempt.** `fit_tokens` / `fitTokens`
+  are separate implementations, not one shared code path, because their output
+  depends on the tokenizer you pass — and tokenizers differ between languages.
+  Characters are parity-safe; tokens are not. There is no Rust version: the
+  crate has no host language to borrow a tokenizer from, so a caller composes
+  one themselves.
 
 ## Shared parameters
 
@@ -91,7 +98,7 @@ route to `rows_per_chunk`, `include_headers`, `delimiter`, `encoding` and
 
 <Cards>
   <Card title="Python — py-chunks" href="/docs/api-reference/python" description="All 52 exported names, the 13 source-agnostic functions, the 18 chunk_*/stream_chunk_* pairs, result types and exceptions." />
-  <Card title="JavaScript — js-chunks" href="/docs/api-reference/javascript" description="Every export, the ChunkMode union, source types, the /web subpath, and what ChunkError does and does not cover." />
+  <Card title="JavaScript — js-chunks" href="/docs/api-reference/javascript" description="Every export including fitTokens, the ChunkMode union, source types, the /web subpath, and what ChunkError does and does not cover." />
   <Card title="Rust — rs-chunks" href="/docs/api-reference/rust" description="The six dispatch re-exports, Chunk, ChunkError, ChunkMode, ChunkOptions, and the per-format facade." />
 </Cards>
 

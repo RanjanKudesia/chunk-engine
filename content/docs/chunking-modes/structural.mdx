@@ -28,9 +28,18 @@ pipeline.
 - **PDF**: `default` and `structural` are **not** the same, and the difference
   is heading classification — the text is identical either way.
   - `default` ranks type sizes **within each page**. No pass over the document,
-    so it holds one page at a time: on a 9,000-page PDF that is 630 MB instead
-    of 900 MB. It is not measurably faster — parsing the page content dominates,
-    not the ranking.
+    so it holds one page at a time: on a 9,000-page PDF that is **630 MB instead
+    of 900 MB**. It is not measurably faster — parsing the page content
+    dominates, not the ranking.
+
+    <Callout title="The gap only appears on very large documents">
+      Re-measured 2026-08-16 on a **9,086-page** PDF (Apple M-series, py-chunks
+      0.6.2): peak RSS **597 MB** for `default` vs **833 MB** for `structural` —
+      the documented ratio holds. On ordinary documents the difference is
+      invisible: a 117-page PDF measures **71 MB vs 73 MB** against a ~29 MB
+      interpreter baseline. Choose between these two modes on heading semantics,
+      not on memory, unless your documents run to thousands of pages.
+    </Callout>
   - `structural` ranks sizes **across the whole document**, giving one
     consistent heading hierarchy. Use it when heading *levels* matter.
 
