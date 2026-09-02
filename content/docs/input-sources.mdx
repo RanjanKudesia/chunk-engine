@@ -167,6 +167,33 @@ paths are fine.
 
 </LangOnly>
 
+## A bare string
+
+New in **0.6.4**: text you already hold as a string chunks directly, with no
+file, no extension, and no encoding dance.
+
+```python
+from py_chunks import chunk_text
+
+chunks = chunk_text("raw text you already have in memory...")
+```
+
+```ts
+import { chunkText } from "js-chunks";
+
+const chunks = await chunkText(rawText);
+```
+
+The string is routed through the plain-text pipeline, so it returns the same
+structure-aware chunks a `.txt` file would, takes the same mode parameters, and
+composes with `fit_tokens` / `fitTokens`.
+
+Strings stay unambiguous everywhere else: `get_chunks("...")` still treats a
+string as a **path** and `chunk_text` treats it as **content** — one meaning
+per function, so a filename-looking document can never be mistaken for a file
+to open. In Rust, encode and use `get_chunks_from_bytes(text.as_bytes(),
+"text.txt", …)`.
+
 ## Raw bytes
 
 The common case: you already hold the document in memory and never want it on

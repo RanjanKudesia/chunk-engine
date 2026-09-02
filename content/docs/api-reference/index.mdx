@@ -27,6 +27,7 @@ per-language page.
 | One known format | `chunk_docx(path, …)` and 17 more pairs | — (route by `filename`) | `formats::docx::chunk(…)`, `chunk_with_options(…)` |
 | Host-parsed PDF Markdown | — | `chunkPdfMarkdown`, `chunkPdfMarkdownWithImages`, `normalizePdfMarkdown` | — |
 | Fit chunks to a token budget | `fit_tokens(chunks, counter, budget, …)` | `fitTokens(chunks, counter, budget, opts?)` | — |
+| Chunk a bare string | `chunk_text(text, …)` | `chunkText(text, opts?)` | `get_chunks_from_bytes(text.as_bytes(), "text.txt", …)` |
 
 Three asymmetries are real and deliberate, not gaps in this table:
 
@@ -42,7 +43,11 @@ Three asymmetries are real and deliberate, not gaps in this table:
   depends on the tokenizer you pass — and tokenizers differ between languages.
   Characters are parity-safe; tokens are not. There is no Rust version: the
   crate has no host language to borrow a tokenizer from, so a caller composes
-  one themselves.
+  one themselves. One further asymmetry inside the pair: Python's `counter`
+  also accepts a tiktoken `Encoding`, a HuggingFace tokenizer, or a name
+  string (`"cl100k_base"`, a model id) — JavaScript takes a callable only,
+  because JS has no one canonical tokenizer registry to resolve names
+  against.
 
 ## Shared parameters
 

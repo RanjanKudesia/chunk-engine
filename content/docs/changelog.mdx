@@ -24,10 +24,10 @@ is the newest release; for what a registry is serving right now, check
 
 ## 0.6.4
 
-*Released 2026-09-02.* Token-budget features in the Python binding — no engine
-behaviour changes, so cross-SDK output is untouched.
+*Released 2026-09-02.* Token-budget features in the Python and JavaScript
+bindings — no engine behaviour changes, so cross-SDK output is untouched.
 
-- **`fit_tokens` now holds its budget on every input.** The split ladder
+- **`fit_tokens` / `fitTokens` now hold their budget on every input.** The split ladder
   bottoms out at a character-level bisection sized by your own counter, so
   whitespace-free text — CJK prose, long URLs, base64, minified code — can no
   longer be silently emitted over budget as one indivisible run. Parts
@@ -43,8 +43,13 @@ behaviour changes, so cross-SDK output is untouched.
   within one engine chunk on purpose (overlapping across chunks would smear
   metadata and structural boundaries), and overlapped parts still respect the
   budget — asserted by test, not assumed.
-- **`chunk_text(text)`** — chunk a bare string through the plain-text
-  pipeline, no file or extension. Composes with `fit_tokens`.
+- **`chunk_text(text)` / `chunkText(text)`** — chunk a bare string through
+  the plain-text pipeline, no file or extension. Composes with `fit_tokens` /
+  `fitTokens`.
+- The JavaScript `fitTokens` gains the same character-level floor and the same
+  `overlap` option (an int, or a fraction of the budget), with the same
+  ≤ budget enforcement. Counter *name* resolution stays Python-only — JS has
+  no canonical tokenizer registry, so `fitTokens` keeps its callable contract.
 
 ## 0.6.3
 

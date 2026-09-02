@@ -21,7 +21,7 @@ decides how much of that structure survives into a chunk.
 | "A coherent idea" — the usual RAG answer | `semantic` | Merges adjacent blocks while a lexical ladder says they continue each other; capped at 1,500 chars. |
 | "A whole documented topic" | `section` | One chunk per heading body. Headings come back as separate `heading` chunks — [pair them by `heading_path`](/docs/chunking-modes/section). |
 | "A paragraph / a table / a code block" | `default` / `structural` | Finest grain; each chunk is one element with its own `content_type`. |
-| "A fixed token budget" | `sentence` | Predictable size. Note lists and tables are **not** split. |
+| "A fixed token budget" | `sentence` + [`fit_tokens`](/docs/api-reference/python#fit_tokens--fit-chunks-to-a-token-budget) | Modes size in characters (the parity-safe unit); `fit_tokens` / `fitTokens` then guarantee **no chunk exceeds N tokens** under your own tokenizer. |
 | "Recall above all" | `sliding_window` | Overlapping windows; nothing falls in a crack. Costs index size. |
 | "A citable page" | `page_aware` | Only DOCX / DOC carry a real `page_number` — [check the table](/docs/chunking-modes/page-aware#which-formats-have-real-pages) before you build citations. |
 | A spreadsheet or CSV | `row` (the default) | Row-per-chunk; `table` / `sheet` / `semantic` group rows instead. |
