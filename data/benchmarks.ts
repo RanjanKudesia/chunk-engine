@@ -154,6 +154,37 @@ export const metadataSchemas = [
   { ext: ".odp · .odt · .rtf", fields: "creator · title · author" },
 ];
 
+/* ---- fit_tokens / fitTokens (0.6.4) ---------------------------------------
+ * Self-only, absolute numbers. Reports:
+ *   benchmarks/fit_tokens/results/fit_tokens_bench.json
+ *   benchmarks/fit_tokens/results/fit_tokens_bench_js.json
+ * Every figure below is copied from those files by
+ * benchmarks/fit_tokens/emit_site_data.py — regenerate, never hand-edit.
+ * Run on a different machine than the competitive numbers above; its own
+ * disclosure line says which. No competitor is run or named on this axis.
+ */
+export const fitTokensBench = {
+  reports: [
+    "benchmarks/fit_tokens/results/fit_tokens_bench.json",
+    "benchmarks/fit_tokens/results/fit_tokens_bench_js.json",
+  ],
+  headline: [
+    { value: "0 / 1,786,716", label: "parts over budget, all four audited passes (Python + JS, with and without overlap)" },
+    { value: "10,362/s", label: "chunks re-fit per second, Python, real corpus, budget 512 (cl100k)" },
+    { value: "4,892/s", label: "chunks re-fit per second, JavaScript, same corpus and budget" },
+  ],
+  passes: [
+    { pass: "Python · budget 512", chunksIn: 506303, chunksOut: 510657, secs: 48.86, chunksPerSec: 10362.3, overBudget: 0 },
+    { pass: "Python · + overlap 64", chunksIn: 506303, chunksOut: 511407, secs: 44.43, chunksPerSec: 11395.5, overBudget: 0 },
+    { pass: "JavaScript · budget 512", chunksIn: 377597, chunksOut: 381951, secs: 77.19, chunksPerSec: 4891.8, overBudget: 0 },
+    { pass: "JavaScript · + overlap 64", chunksIn: 377597, chunksOut: 382701, secs: 62.87, chunksPerSec: 6006, overBudget: 0 },
+  ],
+  worstCaseNote:
+    "Worst case (synthetic, labelled as such): a single 180,000-character whitespace-free CJK run splits into 446 parts in 0.26s — 0 over budget, reassembling losslessly. Before 0.6.4 this input was returned as one chunk, over budget, silently.",
+  disclosure:
+    "Environment: macOS-26.5.1-arm64-arm-64bit-Mach-O · Python 3.13.7 · py-chunks 0.6.4 · Node v24.14.0 · js-chunks 0.6.4 · tokenizers tiktoken 0.14.0 · cl100k_base (Python) and gpt-tokenizer · cl100k_base (JavaScript). Median of 3 timed passes each, every sample committed in the reports; JavaScript passes run in a fresh process apiece. Python and JavaScript use DIFFERENT tokenizer implementations and produce different chunk counts, so the two columns are not a language race and are not presented as one. Run on a different machine than the competitive figures above — the two sets are not comparable. Basis: 649 corpus files read.",
+};
+
 export const knownLimitations = [
   "One run per file, no median-of-N. A median-of-3 was attempted and abandoned — it tripled every LibreOffice conversion and projected a 21-hour run. Timings are indicative.",
   "A shared 4-vCPU VPS. Noisy neighbours widen variance beyond a dedicated machine. A 119× median gap is far outside that noise; a 1.2× difference would not be.",
@@ -161,4 +192,8 @@ export const knownLimitations = [
   "Character count is a coverage signal, not a quality score. More characters can mean better extraction or more boilerplate.",
   "Chunk quality, structure fidelity, content-type accuracy and retrieval performance are NOT measured here. Figures for those axes were previously published from a run whose raw results were lost; they were removed rather than restated.",
   "Both competitors pay a one-off model load, warmed out before measuring. Docling's cold start on this box is 327 s versus 88 s on an M1 Max — a 4-vCPU VPS with no GPU is a bad place to load layout models, and that is not a docling defect.",
+  "The token-budget figures are a SEPARATE run on a different machine (Apple silicon, not the x86 VPS above) and share no basis with the competitive numbers. Never read one against the other.",
+  "The token-budget run measures chunk-engine only. No competitor is run on that axis, so it says nothing about how anyone else's token fitting performs.",
+  "Token-budget timings are a median of 3 passes with every sample committed, because a single base pass was once observed 50x slower than six other measurements of identical code on identical input — machine contention, not algorithm. Even so, they are wall-clock numbers from one developer machine, not a controlled environment.",
+  "The Python and JavaScript token-budget columns use different tokenizer implementations (tiktoken vs gpt-tokenizer) and start from different chunk counts. They are two independent measurements, not a language comparison.",
 ];

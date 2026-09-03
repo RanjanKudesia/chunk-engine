@@ -9,6 +9,7 @@ import { SpeedPooled } from "@/components/benchmarks/speed-pooled";
 import { MetadataRichness } from "@/components/benchmarks/metadata-richness";
 import { CoverageMatrix } from "@/components/benchmarks/coverage-matrix";
 import { Limitations } from "@/components/benchmarks/limitations";
+import { FitTokensBench } from "@/components/benchmarks/fit-tokens";
 
 const description =
   "Extraction coverage and speed vs Docling and Unstructured across a full 654-file corpus on neutral x86 hardware — every figure re-derivable from the committed raw results.";
@@ -68,6 +69,16 @@ export default function BenchmarksPage() {
         description="Measured only on the files all three tools successfully read, so nothing is credited for returning fast because it returned nothing."
       >
         <SpeedPooled />
+      </Section>
+
+      {/* Token-budget layer (0.6.4) — absolute, self-only */}
+      <Section
+        className="border-t border-border/60 bg-surface/30"
+        eyebrow="Token budgets"
+        title="The budget holds — audited, not assumed"
+        description="fit_tokens / fitTokens (0.6.4) re-fit engine chunks to your tokenizer's budget. Every output part is re-counted after the run; a part over budget would be a recorded failure, and there are none. Absolute numbers only — no competitor is run on this axis."
+      >
+        <FitTokensBench />
       </Section>
 
       {/* Metadata schemas (engine fact, not a competitive measurement) */}
