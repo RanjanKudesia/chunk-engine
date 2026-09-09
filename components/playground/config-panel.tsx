@@ -21,6 +21,8 @@ interface ConfigPanelProps {
   setParams: React.Dispatch<React.SetStateAction<Params>>;
   listImages: boolean;
   setListImages: (v: boolean) => void;
+  /** Extra controls rendered inside the same panel (the token-budget row). */
+  children?: React.ReactNode;
 }
 
 export function ConfigPanel({
@@ -37,6 +39,7 @@ export function ConfigPanel({
   setParams,
   listImages,
   setListImages,
+  children,
 }: Readonly<ConfigPanelProps>) {
   const paramsDisabled = method === "markdown";
 
@@ -166,6 +169,7 @@ export function ConfigPanel({
           );
         })}
       </div>
+      {children}
     </div>
   );
 }

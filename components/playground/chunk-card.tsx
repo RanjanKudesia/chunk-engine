@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 export function ChunkCard({
   chunk,
   index,
+  tokens,
   active,
   onActivate,
   onLeave,
@@ -17,6 +18,8 @@ export function ChunkCard({
 }: {
   chunk: PlaygroundChunk;
   index: number;
+  /** Measured token count for this chunk, when a budget is applied. */
+  tokens?: number;
   active?: boolean;
   onActivate?: (index: number) => void;
   onLeave?: () => void;
@@ -60,6 +63,9 @@ export function ChunkCard({
           </span>
         </div>
         <span className="font-mono text-[11px] text-muted-foreground">
+          {tokens !== undefined ? (
+            <span className="mr-2 text-brand">{tokens} tok</span>
+          ) : null}
           {chunk.content.length} chars
         </span>
       </div>

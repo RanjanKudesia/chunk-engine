@@ -15,9 +15,11 @@ interface OutputPaneProps {
   runError: string | null;
   chunks: PlaygroundChunk[];
   shown: PlaygroundChunk[];
+  /** Measured token counts, index-aligned with `shown`; null when off. */
+  tokens?: number[] | null;
   activeIdx: number | null;
-  onHover: (i: number | null) => void;
-  onSelect: (i: number) => void;
+  onHover?: (i: number | null) => void;
+  onSelect?: (i: number) => void;
 }
 
 export function OutputPane({
@@ -27,6 +29,7 @@ export function OutputPane({
   runError,
   chunks,
   shown,
+  tokens,
   activeIdx,
   onHover,
   onSelect,
@@ -70,9 +73,10 @@ export function OutputPane({
                 key={i}
                 chunk={c}
                 index={i}
+                tokens={tokens ? tokens[i] : undefined}
                 active={activeIdx === i}
                 onActivate={onHover}
-                onLeave={() => onHover(null)}
+                onLeave={onHover ? () => onHover(null) : undefined}
                 onSelect={onSelect}
               />
             ))}
