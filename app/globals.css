@@ -69,6 +69,10 @@
   --ct-section: #06b6d4;
   --ct-semantic: #f43f5e;
   --ct-window: #14b8a6;
+  /* sentence mode: lime sits in the widest gap between the hues above
+     (orange 15deg, amber 40, emerald 160, teal 175, cyan 190, indigo 240,
+     purple 280, rose 350), so it reads as its own category. */
+  --ct-sentence: #84cc16;
 }
 
 .dark {
