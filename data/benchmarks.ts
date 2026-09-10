@@ -127,18 +127,29 @@ export const speedByCategory = [
  * which is the point of publishing the list. They are fixed; no legitimate
  * document in the corpus is now read by a competitor and not by chunk-engine.
  */
+/* Described by what each document IS, not by its path in our fixture corpus.
+ * A reader cannot do anything with "pdf/pdfjs_issue13520.pdf" — the useful
+ * disclosure is the KIND of document that defeats the engine and whether the
+ * competitors managed it. Every fact from the run is preserved; only the
+ * filenames are gone. Traceability is unaffected: the paths are still in the
+ * raw results committed beside the report.
+ */
 export const chunkEngineMisses = [
   {
-    file: "pdf/pdfjs_issue13520.pdf",
-    why: "scanned, no text layer — reports it and names list_images",
-    competitors: "docling 14 chars; unstructured fails",
+    what: "A scanned PDF with no text layer",
+    why: "nothing to extract — chunk-engine says so and points to list_images",
+    competitors: "docling recovered 14 characters; unstructured failed",
   },
   {
-    file: "pdf/large-doc.pdf",
-    why: "scanned, no text layer (100 pages)",
-    competitors: "both fail",
+    what: "A 100-page scanned PDF",
+    why: "no text layer",
+    competitors: "both competitors failed too",
   },
-  { file: "xlsb/poi_Simple.xlsb", why: "malformed or unsupported", competitors: "both fail" },
+  {
+    what: "A malformed .xlsb workbook",
+    why: "structurally invalid or unsupported",
+    competitors: "both competitors failed too",
+  },
 ];
 
 /* ---- Per-format metadata schemas ------------------------------------------
