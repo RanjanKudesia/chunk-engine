@@ -19,7 +19,8 @@ A page number is only meaningful if the file records one. Three groups:
 
 | Group | Formats | What you get |
 | --- | --- | --- |
-| **Real page identity** | DOCX (+ DOCM/DOTX/DOTM), DOC (when the file declares hard breaks) | `page_number` on every chunk, plus `page_break_type` naming the marker it came from |
+| **Real page identity** | DOCX (+ DOCM/DOTX/DOTM) | `page_number` on every chunk, plus `page_break_type` naming the marker it came from |
+| **Real page numbers, no break type** | DOC (when the file declares hard breaks) | `page_number` on every chunk. It does **not** emit `page_break_type` — measured across the `.doc` corpus, 0 of 26 chunks carry the key |
 | **Real slide identity** | PPTX (+ POTX/POTM/PPSX/PPSM), PPT, ODP | slide numbers — `slide_range` / `slide_count` (PPTX family), `slide_number` (PPT, ODP). PPT additionally sets `page_number` = slide number |
 | **Synthesized boundaries** | PDF, Markdown, HTML, TXT, JSON/JSONL/NDJSON, EML/MBOX, MSG, ODT, RTF, EPUB, IPYNB | **no `page_number`.** Boundaries are invented by the chunker; `page_break_type` is `heading_boundary` or `estimated` |
 

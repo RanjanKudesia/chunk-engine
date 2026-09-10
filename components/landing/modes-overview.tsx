@@ -38,7 +38,7 @@ export function ModesOverview() {
 
       <div className="rounded-xl border border-border bg-surface/50 p-5">
         <p className="text-sm text-muted-foreground">
-          Spreadsheets (XLSX / XLS / ODS / CSV) add dedicated modes:
+          Spreadsheets (XLSX / XLS / ODS) add dedicated modes — CSV and TSV take row and sliding_window, but not table or sheet:
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {spreadsheetModes.map((m) => (

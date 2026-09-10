@@ -37,10 +37,14 @@
 export const BENCHMARK_ENV = {
   date: "2026-08-18",
   corpus: "654 files · 32 format directories · the whole corpus, no sampling",
-  machine: "AMD EPYC 7543P · 4 vCPU · 15 GiB (neutral x86_64 VPS)",
-  os: "Ubuntu 22.04.5 LTS · Linux 5.15 · glibc 2.35 · Python 3.13.15",
+  machine: "Neutral x86_64 VPS · 4 vCPU (AMD EPYC class) · 15 GiB",
+  os: "Linux 5.15 · glibc 2.35 · Python 3.13.15",
+  /** Which parts of the two lines above the raw JSON actually records, so a
+   *  reader knows what is checkable and what is operator-reported. */
+  envProvenance:
+    "The raw report records Linux-5.15.0-185-generic-x86_64-with-glibc2.35, processor x86_64 and Python 3.13.15. The CPU model, core count and RAM were recorded by the operator at run time and are not in the JSON.",
   runtimes:
-    "py-chunks 0.6.3 (built from the tree; the raw JSON records 0.6.2 because the run predates the version bump) · docling 2.120.1 · unstructured 0.25.2 [all-docs] · LibreOffice 7.3.7.2",
+    "py-chunks 0.6.3 (built from the tree; the raw JSON records 0.6.2 because the run predates the version bump) · docling 2.120.1 · unstructured 0.25.2 [all-docs] · LibreOffice present (version not captured in the report)",
   caveat:
     "One run per file on a shared 4-vCPU VPS, so timings are indicative. Competitors run their full documented install — Unstructured with [all-docs], Docling with LibreOffice available.",
 };
@@ -117,7 +121,7 @@ export const speedByCategory = [
   { category: "Outlook .msg", n: 14, py: 0.001, docling: 6.628, unstructured: 0.021 },
   { category: "PowerPoint (legacy)", n: 22, py: 0.017, docling: 3.417, unstructured: 3.088 },
   { category: "Word (legacy)", n: 24, py: 0.001, docling: 2.887, unstructured: 2.083 },
-  { category: "Spreadsheet", n: 49, py: 0.002, docling: 2.455, unstructured: 0.057 },
+  { category: "Spreadsheet", n: 103, py: 0.001, docling: 0.038, unstructured: 0.036 },
 ];
 
 /** The files chunk-engine could not read, published rather than buried.
@@ -198,11 +202,11 @@ export const fitTokensBench = {
 
 export const knownLimitations = [
   "One run per file, no median-of-N. A median-of-3 was attempted and abandoned — it tripled every LibreOffice conversion and projected a 21-hour run. Timings are indicative.",
-  "A shared 4-vCPU VPS. Noisy neighbours widen variance beyond a dedicated machine. A 119× median gap is far outside that noise; a 1.2× difference would not be.",
+  "A shared 4-vCPU VPS. Noisy neighbours widen variance beyond a dedicated machine. A 121× median gap is far outside that noise; a 1.2× difference would not be.",
   "The harness excludes .json fixtures (a guard against sweeping up its own result files), so JSON coverage is unmeasured on both architectures despite .json being a supported format.",
   "Character count is a coverage signal, not a quality score. More characters can mean better extraction or more boilerplate.",
   "Chunk quality, structure fidelity, content-type accuracy and retrieval performance are NOT measured here. Figures for those axes were previously published from a run whose raw results were lost; they were removed rather than restated.",
-  "Both competitors pay a one-off model load, warmed out before measuring. Docling's cold start on this box is 327 s versus 88 s on an M1 Max — a 4-vCPU VPS with no GPU is a bad place to load layout models, and that is not a docling defect.",
+  "Both competitors pay a one-off model load, which was warmed out before measuring, so it is excluded from every timing above. It is substantial on a GPU-less VPS — that is a property of the box, not a defect in either tool. No cold-start figure is published here because none was captured in a committed result file.",
   "The token-budget figures are a SEPARATE run on a different machine (Apple silicon, not the x86 VPS above) and share no basis with the competitive numbers. Never read one against the other.",
   "The token-budget run measures chunk-engine only. No competitor is run on that axis, so it says nothing about how anyone else's token fitting performs.",
   "Token-budget timings are a median of 3 passes with every sample committed, because a single base pass was once observed 50x slower than six other measurements of identical code on identical input — machine contention, not algorithm. Even so, they are wall-clock numbers from one developer machine, not a controlled environment.",

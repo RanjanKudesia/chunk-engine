@@ -16,7 +16,7 @@ metadata, so it cannot drift from what pip installed.
 
 ## What the package exports
 
-`py_chunks.__all__` contains **52 names**, in four groups:
+`py_chunks.__all__` contains **55 names**, in five groups:
 
 | Group | Count | Names |
 | --- | --- | --- |
@@ -292,7 +292,7 @@ do not. See [Error Handling](/docs/error-handling).
 ```python
 fit_tokens(
     chunks, counter, budget, *,
-    overlap=0,                    # int tokens, or a fraction 0 < f < 1 of budget
+    overlap=0,                    # int tokens, or a fraction of budget (Python: 0 <= f < 1)
     tokenizer_kwargs=None,        # forwarded to the tokenizer's encode()
     min_tokens=0,
     merge="forward",              # "forward" | "none"

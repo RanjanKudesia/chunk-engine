@@ -18,10 +18,14 @@ export function Limitations() {
         ))}
       </ul>
       <p className="mx-auto mt-6 max-w-2xl text-center text-sm text-muted-foreground">
-        Every number on this page re-derives from{" "}
-        <code className="font-mono text-xs">extraction_coverage.json</code>,
-        committed next to its report. If a figure cannot be traced to a result
-        file, it does not belong here.
+        Every number on this page re-derives from the raw results committed
+        beside their reports —{" "}
+        <code className="font-mono text-xs">x86_full_654_c7.json</code> and its
+        derived companion for the competitive figures,{" "}
+        <code className="font-mono text-xs">fit_tokens_bench.json</code> and{" "}
+        <code className="font-mono text-xs">fit_tokens_bench_js.json</code> for
+        the token-budget section. If a figure cannot be traced to a result file,
+        it does not belong here.
       </p>
     </>
   );
