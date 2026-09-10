@@ -8,7 +8,13 @@ export interface TokenBudgetRun {
   chunks: PlaygroundChunk[];
   /** Token counts index-aligned with `chunks`, or null when the budget is off. */
   tokens: number[] | null;
-  status: { before: number; after: number; maxTokens: number; withinBudget: boolean } | null;
+  status: {
+    before: number;
+    after: number;
+    maxTokens: number;
+    withinBudget: boolean;
+    unit: "tokens" | "chars";
+  } | null;
   loading: boolean;
   error: string | null;
 }
@@ -67,6 +73,7 @@ export function useTokenBudget(
           after: out.chunks.length,
           maxTokens: out.maxTokens,
           withinBudget: out.withinBudget,
+          unit: out.unit,
         }
       : null,
     loading,

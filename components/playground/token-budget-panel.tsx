@@ -3,14 +3,20 @@
 import * as React from "react";
 import { Loader2 } from "lucide-react";
 
-import { ENCODINGS, type TokenBudget } from "@/lib/playground/token-budget";
+import { COUNTERS, type TokenBudget } from "@/lib/playground/token-budget";
 import { cn } from "@/lib/utils";
 
 interface Props {
   value: TokenBudget;
   onChange: React.Dispatch<React.SetStateAction<TokenBudget>>;
   /** Null until a budget has been applied. */
-  status: { before: number; after: number; maxTokens: number; withinBudget: boolean } | null;
+  status: {
+    before: number;
+    after: number;
+    maxTokens: number;
+    withinBudget: boolean;
+    unit: "tokens" | "chars";
+  } | null;
   loading: boolean;
   error: string | null;
   disabled: boolean;
@@ -95,13 +101,13 @@ export function TokenBudgetPanel({
                 </label>
 
                 <label className="inline-flex items-center gap-2 font-mono text-xs text-muted-foreground">
-                  encoding
+                  counter
                   <select
                     value={value.encoding}
                     onChange={(e) => set("encoding", e.target.value as TokenBudget["encoding"])}
                     className={inputCls}
                   >
-                    {ENCODINGS.map((e) => (
+                    {COUNTERS.map((e) => (
                       <option key={e.value} value={e.value}>
                         {e.label} — {e.note}
                       </option>
@@ -140,7 +146,10 @@ export function TokenBudgetPanel({
                     className="inline-flex animate-in items-center gap-2 fade-in font-mono text-[11px] text-muted-foreground duration-200"
                   >
                     <Loader2 className="size-3 animate-spin" />
-                    loading {value.encoding} tokenizer…
+                    {/* `characters` downloads nothing, so never claim it does. */}
+                    {value.encoding === "characters"
+                      ? "counting…"
+                      : `loading ${value.encoding} tokenizer…`}
                   </span>
                 ) : error ? (
                   <span
@@ -159,8 +168,8 @@ export function TokenBudgetPanel({
                         : "border-red-500/40 text-red-500",
                     )}
                   >
-                    {status.before} → {status.after} chunks · max {status.maxTokens} tokens{" "}
-                    {status.withinBudget ? `≤ ${value.budget} ✓` : `> ${value.budget} ✗`}
+                    {status.before} → {status.after} chunks · max {status.maxTokens}{" "}
+                    {status.unit} {status.withinBudget ? `≤ ${value.budget} ✓` : `> ${value.budget} ✗`}
                   </span>
                 ) : null}
               </div>

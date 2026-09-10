@@ -180,7 +180,7 @@ export function PlaygroundClient() {
           runError={runError}
           chunks={outChunks}
           shown={outShown}
-          tokens={budgeted.tokens}
+          tokens={budgeted.status?.unit === "chars" ? null : budgeted.tokens}
           activeIdx={budgetOn ? null : activeIdx}
           onHover={budgetOn ? undefined : setHovered}
           onSelect={budgetOn ? undefined : selectChunk}

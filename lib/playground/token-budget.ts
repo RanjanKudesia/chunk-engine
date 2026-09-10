@@ -16,12 +16,15 @@ import { fitTokens } from "@/lib/js-chunks-web/fit/fit";
 import type { Chunk } from "@/lib/js-chunks-web/fit/types";
 import type { PlaygroundChunk } from "@/lib/playground/engine";
 
-export type EncodingName = "cl100k_base" | "o200k_base";
+/** `characters` is not an encoding — it is `counter = len`, the plainest
+ *  counter the API accepts, and it needs no download at all. It is here
+ *  because the contract is "any str -> int function", not "a tokenizer". */
+export type CounterName = "cl100k_base" | "o200k_base" | "characters";
 
 export interface TokenBudget {
   enabled: boolean;
   budget: number;
-  encoding: EncodingName;
+  encoding: CounterName;
   overlap: number;
 }
 
@@ -32,18 +35,29 @@ export const DEFAULT_TOKEN_BUDGET: TokenBudget = {
   overlap: 0,
 };
 
-/** Which embedding models each encoding corresponds to, for the UI. */
-export const ENCODINGS: { value: EncodingName; label: string; note: string }[] = [
-  { value: "cl100k_base", label: "cl100k_base", note: "text-embedding-3, GPT-4" },
-  { value: "o200k_base", label: "o200k_base", note: "GPT-4o" },
+/** What each counter is for, and the unit it measures in. */
+export const COUNTERS: {
+  value: CounterName;
+  label: string;
+  note: string;
+  unit: "tokens" | "chars";
+}[] = [
+  { value: "cl100k_base", label: "cl100k_base", note: "text-embedding-3, GPT-4", unit: "tokens" },
+  { value: "o200k_base", label: "o200k_base", note: "GPT-4o", unit: "tokens" },
+  { value: "characters", label: "characters", note: "counter = len, no download", unit: "chars" },
 ];
+
+export const unitOf = (c: CounterName): "tokens" | "chars" =>
+  COUNTERS.find((x) => x.value === c)?.unit ?? "tokens";
 
 type Counter = (text: string) => number;
 
-const cache = new Map<EncodingName, Counter>();
+const cache = new Map<CounterName, Counter>();
 
-/** Load (once) a real BPE tokenizer for `encoding`. */
-export async function loadCounter(encoding: EncodingName): Promise<Counter> {
+/** Load (once) a counter. `characters` resolves synchronously and fetches
+ *  nothing; the BPE encodings are dynamically imported on first use. */
+export async function loadCounter(encoding: CounterName): Promise<Counter> {
+  if (encoding === "characters") return (text: string) => text.length;
   const hit = cache.get(encoding);
   if (hit) return hit;
   // Subpath import: pulls in one encoding's data, not the whole package.
@@ -65,6 +79,9 @@ export interface BudgetResult {
   /** True when every chunk is within budget — the guarantee, verified here
    *  rather than asserted, so the UI reports what actually happened. */
   withinBudget: boolean;
+  /** The unit `tokens` is measured in, so the UI never says "tokens" when it
+   *  counted characters. */
+  unit: "tokens" | "chars";
   /** Chunks in before the re-fit, for an honest "12 → 31" readout. */
   before: number;
 }
@@ -91,6 +108,7 @@ export async function applyBudget(
     tokens,
     maxTokens: tokens.length ? Math.max(...tokens) : 0,
     withinBudget: tokens.every((n) => n <= cfg.budget),
+    unit: unitOf(cfg.encoding),
     before: chunks.length,
   };
 }
