@@ -37,9 +37,9 @@ export function OutputPane({
   return (
     <div className="flex h-[70vh] flex-col overflow-hidden rounded-xl border border-border bg-surface lg:h-full">
       <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-        <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+        <h2 className="font-mono text-xs font-normal uppercase tracking-wider text-muted-foreground">
           Output
-        </span>
+        </h2>
         <span className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
           {running ? <Loader2 className="size-3 animate-spin" /> : null}
           {result ? (
