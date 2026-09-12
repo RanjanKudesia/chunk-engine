@@ -201,14 +201,10 @@ export const fitTokensBench = {
 };
 
 export const knownLimitations = [
-  "One run per file, no median-of-N. A median-of-3 was attempted and abandoned — it tripled every LibreOffice conversion and projected a 21-hour run. Timings are indicative.",
+  "One run per file, no median-of-N. A median-of-3 was attempted and abandoned because it tripled every LibreOffice conversion. Timings are indicative.",
   "A shared 4-vCPU VPS. Noisy neighbours widen variance beyond a dedicated machine. A 121× median gap is far outside that noise; a 1.2× difference would not be.",
   "The harness excludes .json fixtures (a guard against sweeping up its own result files), so JSON coverage is unmeasured on both architectures despite .json being a supported format.",
   "Character count is a coverage signal, not a quality score. More characters can mean better extraction or more boilerplate.",
   "Chunk quality, structure fidelity, content-type accuracy and retrieval performance are NOT measured here. Figures for those axes were previously published from a run whose raw results were lost; they were removed rather than restated.",
   "Both competitors pay a one-off model load, which was warmed out before measuring, so it is excluded from every timing above. It is substantial on a GPU-less VPS — that is a property of the box, not a defect in either tool. No cold-start figure is published here because none was captured in a committed result file.",
-  "The token-budget figures are a SEPARATE run on a different machine (Apple silicon, not the x86 VPS above) and share no basis with the competitive numbers. Never read one against the other.",
-  "The token-budget run measures chunk-engine only. No competitor is run on that axis, so it says nothing about how anyone else's token fitting performs.",
-  "Token-budget timings are a median of 3 passes with every sample committed, because a single base pass was once observed 50x slower than six other measurements of identical code on identical input — machine contention, not algorithm. Even so, they are wall-clock numbers from one developer machine, not a controlled environment.",
-  "The Python and JavaScript token-budget columns use different tokenizer implementations (tiktoken vs gpt-tokenizer) and start from different chunk counts. They are two independent measurements, not a language comparison.",
 ];
