@@ -106,10 +106,30 @@ wasm, no I/O, so it behaves identically in Node, Bun, Deno and the browser.
   — a separate implementation with the same behaviour, not a shared one.
 </Callout>
 
+The budget holds on **every** input, including whitespace-free text — CJK
+prose, long URLs, base64, minified code. The split ladder is paragraph →
+sentence → whitespace → a character-level bisection sized by your own counter,
+so an unbreakable-looking run is split at the character level rather than
+silently emitted over budget (before 0.6.4 it leaked through whole). Parts
+reassemble losslessly.
+
+Pass `overlap` to share tokens between the parts of a chunk that had to be
+split — an integer token count, or a fraction of the budget in `(0, 1)`:
+
+```ts
+const fitted = fitTokens(chunks, counter, 512, { overlap: 64 });
+```
+
+Overlap is scoped *within* one engine chunk on purpose (overlapping across
+chunks would smear `contentType` and structural metadata), and overlapped parts
+still respect the budget — the shared tail is trimmed until the joined part
+fits, because tokenisation is not additive across a join.
+
 Split chunks gain `fit_part` / `fit_total` in their metadata. The input is never
 mutated. Bad arguments — a budget below 1, a negative `minTokens`, a
-non-function `counter`, or an unrecognised `split` / `merge` / `mergeMetadata` /
-`oversize` — throw `ChunkError` with `kind: "invalid-arg"`.
+non-function `counter`, an `overlap` at or above the budget, or an unrecognised
+`split` / `merge` / `mergeMetadata` / `oversize` — throw `ChunkError` with
+`kind: "invalid-arg"`.
 
 <Callout title="Bigger chunks are not automatically better">
   It is tempting to raise `minTokens` to pack chunks fuller. Measured on this
@@ -117,6 +137,26 @@ non-function `counter`, or an unrecognised `split` / `merge` / `mergeMetadata` /
   token-level precision with no gain in answerability. Use `minTokens` to remove
   genuinely useless fragments, not to fill the budget.
 </Callout>
+
+### chunkText
+
+```ts
+function chunkText(text: string, opts?: ChunkOptions): Promise<Chunk[]>;
+```
+
+Chunk a bare string — no file, no extension. The text goes through the same
+plain-text pipeline a `.txt` file would, so it returns the usual
+structure-aware chunks and composes with `fitTokens`:
+
+```ts
+import { chunkText, fitTokens } from "js-chunks";
+
+const chunks = await chunkText(rawText);
+const fitted = fitTokens(chunks, counter, 512);
+```
+
+Strings are content here, never paths — pass a path to `getChunks` instead.
+Anything that is not a string throws `ChunkError` with `kind: "invalid-arg"`.
 
 ### The host-parsed PDF family
 
@@ -213,6 +253,8 @@ interface FitOptions {
   respectBoundaries?: boolean;
   /** Default `["section_heading", "page_number", "sheet_name"]`. */
   boundaryKeys?: readonly string[];
+  /** Tokens shared between split parts: an int, or a fraction of budget. */
+  overlap?: number;
 }
 ```
 

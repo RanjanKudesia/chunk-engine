@@ -70,8 +70,8 @@ CSV / TSV support three (plus `default`, an alias for `row`). Passing an
 unsupported mode raises immediately, and the engine names the set it accepts:
 
 ```
-mode must be one of [page_aware, row, semantic, sheet, sliding_window, table] for XLSX, got: 'nope'
-mode must be 'row', 'default', 'sliding_window', or 'page_aware' for CSV
+mode must be one of ['default', 'page_aware', 'row', 'semantic', 'sheet', 'sliding_window', 'table'] for XLSX, got: 'nope'
+mode must be one of ['default', 'page_aware', 'row', 'sliding_window'] for CSV, got: 'nope'
 ```
 
 | Mode | Spreadsheets | CSV / TSV | `content_type` emitted |

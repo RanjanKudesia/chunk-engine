@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 export function ChunkCard({
   chunk,
   index,
+  tokens,
   active,
   onActivate,
   onLeave,
@@ -17,6 +18,8 @@ export function ChunkCard({
 }: {
   chunk: PlaygroundChunk;
   index: number;
+  /** Measured token count for this chunk, when a budget is applied. */
+  tokens?: number;
   active?: boolean;
   onActivate?: (index: number) => void;
   onLeave?: () => void;
@@ -31,8 +34,22 @@ export function ChunkCard({
       onMouseEnter={() => onActivate?.(index)}
       onMouseLeave={() => onLeave?.()}
       onClick={() => onSelect?.(index)}
+      {...(onSelect
+        ? {
+            role: "button" as const,
+            tabIndex: 0,
+            "aria-label": `Chunk ${index + 1}: ${chunk.contentType}`,
+            onKeyDown: (e: React.KeyboardEvent) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onSelect(index);
+              }
+            },
+          }
+        : {})}
       className={cn(
-        "cursor-pointer rounded-lg border border-border bg-surface transition-shadow",
+        "rounded-lg border border-border bg-surface transition-shadow",
+        onSelect && "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
         active && "ring-2"
       )}
       style={{
@@ -60,6 +77,9 @@ export function ChunkCard({
           </span>
         </div>
         <span className="font-mono text-[11px] text-muted-foreground">
+          {tokens !== undefined ? (
+            <span className="mr-2 text-brand">{tokens} tok</span>
+          ) : null}
           {chunk.content.length} chars
         </span>
       </div>

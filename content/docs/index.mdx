@@ -54,8 +54,9 @@ cite. The full catalogue is in [Output Schema](/docs/output-schema) and
 - **Structure-aware chunking.** Seven document modes and dedicated spreadsheet
   modes keep headings, tables, and lists intact.
 - **Streaming built in.** Consume chunks one at a time instead of waiting for a
-  whole document. In Rust and Python it is genuinely incremental — bounded
-  memory — for PDF and spreadsheets, and lazy delivery over a completed parse
+  whole document. Genuinely incremental — bounded memory — for PDF, CSV and
+  spreadsheets in Rust (spreadsheets only in `row` and `sliding_window` modes),
+  and for PDF and spreadsheets in Python; lazy delivery over a completed parse
   everywhere else. In JavaScript it is always lazy delivery over a completed
   parse, never bounded-memory. [The honest matrix](/docs/streaming) says which
   is which, per format and per SDK.

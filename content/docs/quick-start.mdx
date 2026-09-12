@@ -37,7 +37,9 @@ setting deliberately.
 | Overlapping windows | `sliding_window` | Dense retrieval, recall-first |
 | Preserve pages or slides for citations | `page_aware` | "see page 4" answers |
 
-Spreadsheets and CSV have their own modes (`row`, `table`, `sheet`). Start with
+Spreadsheets have their own modes (`row`, `table`, `sheet`); CSV and TSV take
+`row`, `sliding_window` and `page_aware` (and `default`, an alias for `row`),
+but not `table` or `sheet`. Start with
 `semantic` for LLM input and `section` for a search index; the full comparison,
 with real input→output examples, is in
 [Chunking Modes](/docs/chunking-modes).

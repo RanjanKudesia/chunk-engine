@@ -53,7 +53,7 @@ export default function Home() {
         className="border-y border-border/60 bg-surface/30"
         eyebrow="Why chunking"
         title="Chunking is the hidden lever in retrieval quality"
-        description="Retrieval is only as good as its chunks. Bad boundaries bury the answer; slow, dependency-heavy splitters bottleneck ingestion. chunk-engine fixes both."
+        description="Retrieval is only as good as its chunks. A boundary drawn at a character count cuts through sentences and tables; chunk-engine draws them on the document's own structure instead."
       >
         <RagProblem />
       </Section>

@@ -53,8 +53,8 @@ export function CoverageBreakdown() {
         </p>
         <dl className="mt-4 space-y-3">
           {chunkEngineMisses.map((m) => (
-            <div key={m.file} className="flex flex-col gap-0.5">
-              <dt className="font-mono text-xs text-foreground/90">{m.file}</dt>
+            <div key={m.what} className="flex flex-col gap-0.5">
+              <dt className="text-xs text-foreground/90">{m.what}</dt>
               <dd className="text-xs text-muted-foreground">
                 {m.why} — <span className="text-foreground/70">{m.competitors}</span>
               </dd>

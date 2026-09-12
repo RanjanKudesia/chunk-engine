@@ -3,9 +3,14 @@ import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * The RAG problem strip — illustrative before/after showing why chunk
- * boundaries matter. Naive fixed-size splitting severs sentences and tables;
- * structure-aware chunking keeps semantic units intact.
+ * The RAG problem strip — an ILLUSTRATION of why chunk boundaries matter, not
+ * measured output. The panels are hand-written to show the mechanism: a
+ * boundary drawn at a character count cuts through sentences and tables, while
+ * a structure-aware one does not.
+ *
+ * The word "illustrative" used to live only in this comment, where no reader
+ * could see it, so the mock read as though it were a measurement. It is now
+ * stated on the page.
  */
 
 function ChunkLine({
@@ -56,8 +61,8 @@ export function RagProblem() {
           <ChunkLine tone="bad">| EMEA | $4.2M | +12% | AMER | $6.8M…</ChunkLine>
         </div>
         <p className="mt-4 text-xs text-muted-foreground">
-          Sentences cut mid-word, tables severed, headings orphaned — the
-          embedding model never sees a coherent unit, so retrieval misses.
+          Sentences cut mid-word, tables severed, headings orphaned: what a
+          boundary drawn at a fixed character count does to a document.
         </p>
       </div>
 
@@ -86,11 +91,24 @@ export function RagProblem() {
           </ChunkLine>
         </div>
         <p className="mt-4 text-xs text-muted-foreground">
-          Each chunk is a complete semantic unit with a typed{" "}
-          <code className="text-brand">content_type</code> — headings, tables,
-          and lists stay intact, so retrieval lands on the answer.
+          Every chunk arrives with a typed{" "}
+          <code className="text-brand">content_type</code>, and boundaries follow
+          the document&apos;s own structure — so a table or a list survives as one
+          unit instead of being cut at a character count.
         </p>
       </div>
+
+      {/* Says on the page what the code comment already said: these panels are
+          drawn to show the mechanism, not captured from a run. Without it the
+          mock reads as evidence. */}
+      <p className="col-span-full text-center text-[11px] text-muted-foreground/70">
+        Illustration, not measured output — the panels above are drawn to show
+        the mechanism. For measured figures see{" "}
+        <a href="/benchmarks" className="underline underline-offset-2 hover:text-foreground">
+          the benchmarks
+        </a>
+        .
+      </p>
     </div>
   );
 }

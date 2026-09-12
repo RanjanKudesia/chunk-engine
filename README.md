@@ -23,7 +23,7 @@ Rust core, with **byte-identical** output across three SDKs.
 
 ## What it is
 
-Most chunkers are **text splitters** — you have to parse the document yourself
+Many chunking libraries are **text splitters** — they take a string, so you parse the document yourself
 first. chunk-engine is a **document-understanding engine**: hand it a file and get
 back typed, structure-aware chunks with rich metadata, in one call.
 
@@ -35,7 +35,10 @@ back typed, structure-aware chunks with rich metadata, in one call.
   Seven document modes plus dedicated spreadsheet modes.
 - **Typed output** — every chunk carries a `content_type` and format-specific
   `metadata`, ready to embed or cite.
-- **Streaming built in** — process large files with bounded memory.
+- **Streaming built in** — lazy iteration everywhere; genuinely incremental
+  parsing (bounded memory) for PDF, XLSX and CSV in Rust, PDF and XLSX in
+  Python. JavaScript's `streamChunks` is an ergonomic wrapper that computes
+  the chunks first. See the streaming docs before relying on it for a huge file.
 - **Byte-identical across languages** — the same document produces the same
   chunks in Python, JavaScript, and Rust.
 

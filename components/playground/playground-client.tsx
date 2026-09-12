@@ -9,6 +9,9 @@ import * as engine from "@/lib/playground/engine";
 import { useDocumentMarkdown } from "@/lib/playground/use-document-markdown";
 import { useRenderedDocument } from "@/lib/playground/use-rendered-document";
 import { useChunkRun } from "@/lib/playground/use-chunk-run";
+import { useTokenBudget } from "@/lib/playground/use-token-budget";
+import { DEFAULT_TOKEN_BUDGET, type TokenBudget } from "@/lib/playground/token-budget";
+import { TokenBudgetPanel } from "@/components/playground/token-budget-panel";
 import { useChunkHighlight } from "@/lib/playground/use-chunk-highlight";
 import {
   DEFAULT_PARAMS,
@@ -30,6 +33,7 @@ export function PlaygroundClient() {
   const [mode, setMode] = React.useState("default");
   const [params, setParams] = React.useState<Params>(DEFAULT_PARAMS);
   const [listImages, setListImages] = React.useState(false);
+  const [tokenBudget, setTokenBudget] = React.useState<TokenBudget>(DEFAULT_TOKEN_BUDGET);
   const [leftView, setLeftView] = React.useState<LeftView>("document");
 
   // Shared DOM refs (owned here, passed to the hooks + panes that need them).
@@ -105,6 +109,9 @@ export function PlaygroundClient() {
     params,
     listImages,
   });
+  const budgeted = useTokenBudget(chunks, tokenBudget);
+  // Highlighting maps a chunk back to the source document, which only the
+  // engine's own chunks can do — a re-fitted part is a slice of one of them.
   const { activeIdx, setHovered, selectChunk } = useChunkHighlight({
     markdownRef,
     docHtml,
@@ -112,6 +119,9 @@ export function PlaygroundClient() {
     leftView,
     setLeftView,
   });
+  const budgetOn = tokenBudget.enabled && budgeted.tokens !== null;
+  const outChunks = budgetOn ? budgeted.chunks : chunks;
+  const outShown = budgetOn ? budgeted.chunks : shown;
 
   return (
     <div className="space-y-6">
@@ -137,7 +147,16 @@ export function PlaygroundClient() {
         setParams={setParams}
         listImages={listImages}
         setListImages={setListImages}
-      />
+      >
+        <TokenBudgetPanel
+          value={tokenBudget}
+          onChange={setTokenBudget}
+          status={budgeted.status}
+          loading={budgeted.loading}
+          error={budgeted.error}
+          disabled={method === "markdown"}
+        />
+      </ConfigPanel>
 
       {/* Split view — fixed height so each pane scrolls independently */}
       <div className="grid gap-4 lg:h-[74vh] lg:grid-cols-2">
@@ -159,11 +178,12 @@ export function PlaygroundClient() {
           result={result}
           running={running}
           runError={runError}
-          chunks={chunks}
-          shown={shown}
-          activeIdx={activeIdx}
-          onHover={setHovered}
-          onSelect={selectChunk}
+          chunks={outChunks}
+          shown={outShown}
+          tokens={budgeted.status?.unit === "chars" ? null : budgeted.tokens}
+          activeIdx={budgetOn ? null : activeIdx}
+          onHover={budgetOn ? undefined : setHovered}
+          onSelect={budgetOn ? undefined : selectChunk}
         />
       </div>
     </div>

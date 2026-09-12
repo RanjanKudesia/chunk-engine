@@ -32,8 +32,13 @@ export function EnvCard() {
         {BENCHMARK_ENV.caveat}
       </p>
       <p className="mt-2 text-xs text-muted-foreground">
-        Every figure on this page comes from the {BENCHMARK_ENV.date} run and
-        re-derives from its committed raw results.
+        This describes the <strong>competitive</strong> figures — coverage and
+        speed — from the {BENCHMARK_ENV.date} run. The token-budget section
+        further down is a separate, later run on a different machine and states
+        its own environment; the two are not comparable.
+      </p>
+      <p className="mt-2 text-xs text-muted-foreground/80">
+        {BENCHMARK_ENV.envProvenance}
       </p>
     </div>
   );

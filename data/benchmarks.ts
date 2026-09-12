@@ -37,10 +37,14 @@
 export const BENCHMARK_ENV = {
   date: "2026-08-18",
   corpus: "654 files · 32 format directories · the whole corpus, no sampling",
-  machine: "AMD EPYC 7543P · 4 vCPU · 15 GiB (neutral x86_64 VPS)",
-  os: "Ubuntu 22.04.5 LTS · Linux 5.15 · glibc 2.35 · Python 3.13.15",
+  machine: "Neutral x86_64 VPS · 4 vCPU (AMD EPYC class) · 15 GiB",
+  os: "Linux 5.15 · glibc 2.35 · Python 3.13.15",
+  /** Which parts of the two lines above the raw JSON actually records, so a
+   *  reader knows what is checkable and what is operator-reported. */
+  envProvenance:
+    "The raw report records Linux-5.15.0-185-generic-x86_64-with-glibc2.35, processor x86_64 and Python 3.13.15. The CPU model, core count and RAM were recorded by the operator at run time and are not in the JSON.",
   runtimes:
-    "py-chunks 0.6.3 (built from the tree; the raw JSON records 0.6.2 because the run predates the version bump) · docling 2.120.1 · unstructured 0.25.2 [all-docs] · LibreOffice 7.3.7.2",
+    "py-chunks 0.6.3 (built from the tree; the raw JSON records 0.6.2 because the run predates the version bump) · docling 2.120.1 · unstructured 0.25.2 [all-docs] · LibreOffice present (version not captured in the report)",
   caveat:
     "One run per file on a shared 4-vCPU VPS, so timings are indicative. Competitors run their full documented install — Unstructured with [all-docs], Docling with LibreOffice available.",
 };
@@ -117,7 +121,7 @@ export const speedByCategory = [
   { category: "Outlook .msg", n: 14, py: 0.001, docling: 6.628, unstructured: 0.021 },
   { category: "PowerPoint (legacy)", n: 22, py: 0.017, docling: 3.417, unstructured: 3.088 },
   { category: "Word (legacy)", n: 24, py: 0.001, docling: 2.887, unstructured: 2.083 },
-  { category: "Spreadsheet", n: 49, py: 0.002, docling: 2.455, unstructured: 0.057 },
+  { category: "Spreadsheet", n: 103, py: 0.001, docling: 0.038, unstructured: 0.036 },
 ];
 
 /** The files chunk-engine could not read, published rather than buried.
@@ -127,18 +131,29 @@ export const speedByCategory = [
  * which is the point of publishing the list. They are fixed; no legitimate
  * document in the corpus is now read by a competitor and not by chunk-engine.
  */
+/* Described by what each document IS, not by its path in our fixture corpus.
+ * A reader cannot do anything with "pdf/pdfjs_issue13520.pdf" — the useful
+ * disclosure is the KIND of document that defeats the engine and whether the
+ * competitors managed it. Every fact from the run is preserved; only the
+ * filenames are gone. Traceability is unaffected: the paths are still in the
+ * raw results committed beside the report.
+ */
 export const chunkEngineMisses = [
   {
-    file: "pdf/pdfjs_issue13520.pdf",
-    why: "scanned, no text layer — reports it and names list_images",
-    competitors: "docling 14 chars; unstructured fails",
+    what: "A scanned PDF with no text layer",
+    why: "nothing to extract — chunk-engine says so and points to list_images",
+    competitors: "docling recovered 14 characters; unstructured failed",
   },
   {
-    file: "pdf/large-doc.pdf",
-    why: "scanned, no text layer (100 pages)",
-    competitors: "both fail",
+    what: "A 100-page scanned PDF",
+    why: "no text layer",
+    competitors: "both competitors failed too",
   },
-  { file: "xlsb/poi_Simple.xlsb", why: "malformed or unsupported", competitors: "both fail" },
+  {
+    what: "A malformed .xlsb workbook",
+    why: "structurally invalid or unsupported",
+    competitors: "both competitors failed too",
+  },
 ];
 
 /* ---- Per-format metadata schemas ------------------------------------------
@@ -154,11 +169,42 @@ export const metadataSchemas = [
   { ext: ".odp · .odt · .rtf", fields: "creator · title · author" },
 ];
 
+/* ---- fit_tokens / fitTokens (0.6.4) ---------------------------------------
+ * Self-only, absolute numbers. Reports:
+ *   benchmarks/fit_tokens/results/fit_tokens_bench.json
+ *   benchmarks/fit_tokens/results/fit_tokens_bench_js.json
+ * Every figure below is copied from those files by
+ * benchmarks/fit_tokens/emit_site_data.py — regenerate, never hand-edit.
+ * Run on a different machine than the competitive numbers above; its own
+ * disclosure line says which. No competitor is run or named on this axis.
+ */
+export const fitTokensBench = {
+  reports: [
+    "benchmarks/fit_tokens/results/fit_tokens_bench.json",
+    "benchmarks/fit_tokens/results/fit_tokens_bench_js.json",
+  ],
+  headline: [
+    { value: "0 / 1,786,716", label: "parts over budget, all four audited passes (Python + JS, with and without overlap)" },
+    { value: "10,362/s", label: "chunks re-fit per second, Python, real corpus, budget 512 (cl100k)" },
+    { value: "4,892/s", label: "chunks re-fit per second, JavaScript, same corpus and budget" },
+  ],
+  passes: [
+    { pass: "Python · budget 512", chunksIn: 506303, chunksOut: 510657, secs: 48.86, chunksPerSec: 10362.3, overBudget: 0 },
+    { pass: "Python · + overlap 64", chunksIn: 506303, chunksOut: 511407, secs: 44.43, chunksPerSec: 11395.5, overBudget: 0 },
+    { pass: "JavaScript · budget 512", chunksIn: 377597, chunksOut: 381951, secs: 77.19, chunksPerSec: 4891.8, overBudget: 0 },
+    { pass: "JavaScript · + overlap 64", chunksIn: 377597, chunksOut: 382701, secs: 62.87, chunksPerSec: 6006, overBudget: 0 },
+  ],
+  worstCaseNote:
+    "Worst case (synthetic, labelled as such): a single 180,000-character whitespace-free CJK run splits into 446 parts in 0.26s — 0 over budget, reassembling losslessly. Before 0.6.4 this input was returned as one chunk, over budget, silently.",
+  disclosure:
+    "Environment: macOS-26.5.1-arm64-arm-64bit-Mach-O · Python 3.13.7 · py-chunks 0.6.4 · Node v24.14.0 · js-chunks 0.6.4 · tokenizers tiktoken 0.14.0 · cl100k_base (Python) and gpt-tokenizer · cl100k_base (JavaScript). Median of 3 timed passes each, every sample committed in the reports; JavaScript passes run in a fresh process apiece. Python and JavaScript use DIFFERENT tokenizer implementations and produce different chunk counts, so the two columns are not a language race and are not presented as one. Run on a different machine than the competitive figures above — the two sets are not comparable. Basis: 649 corpus files read.",
+};
+
 export const knownLimitations = [
-  "One run per file, no median-of-N. A median-of-3 was attempted and abandoned — it tripled every LibreOffice conversion and projected a 21-hour run. Timings are indicative.",
-  "A shared 4-vCPU VPS. Noisy neighbours widen variance beyond a dedicated machine. A 119× median gap is far outside that noise; a 1.2× difference would not be.",
+  "One run per file, no median-of-N. A median-of-3 was attempted and abandoned because it tripled every LibreOffice conversion. Timings are indicative.",
+  "A shared 4-vCPU VPS. Noisy neighbours widen variance beyond a dedicated machine. A 121× median gap is far outside that noise; a 1.2× difference would not be.",
   "The harness excludes .json fixtures (a guard against sweeping up its own result files), so JSON coverage is unmeasured on both architectures despite .json being a supported format.",
   "Character count is a coverage signal, not a quality score. More characters can mean better extraction or more boilerplate.",
   "Chunk quality, structure fidelity, content-type accuracy and retrieval performance are NOT measured here. Figures for those axes were previously published from a run whose raw results were lost; they were removed rather than restated.",
-  "Both competitors pay a one-off model load, warmed out before measuring. Docling's cold start on this box is 327 s versus 88 s on an M1 Max — a 4-vCPU VPS with no GPU is a bad place to load layout models, and that is not a docling defect.",
+  "Both competitors pay a one-off model load, which was warmed out before measuring, so it is excluded from every timing above. It is substantial on a GPU-less VPS — that is a property of the box, not a defect in either tool. No cold-start figure is published here because none was captured in a committed result file.",
 ];
