@@ -56,6 +56,9 @@ export interface Control {
 
 export interface BlockCommon {
   id: number;
+  /** Ids of the headings this block sits under, outermost first (its section
+   * in the outline). A heading's path holds its ancestors, not itself. */
+  heading_path?: number[];
   style?: string;
   location?: Location;
   bookmarks?: string[];
@@ -135,11 +138,22 @@ export interface Annotations {
   footers?: HeaderFooter[];
 }
 
+export interface Pagination {
+  /** layout: the application's saved layout (Word's lastRenderedPageBreak);
+   * breaks: only author-forced page breaks; physical: real pages (PDF). */
+  basis: "layout" | "breaks" | "physical";
+  pages: number;
+  /** True when pages are inferred (a word-processing file has no pages until laid out). */
+  estimated: boolean;
+}
+
 export interface StructuredDocument {
   schema: "chunk-engine/document@1";
   /** The source file's extension, e.g. "docx", "docm". */
   format: string;
   metadata: DocumentMetadata;
+  /** How location.page was obtained; absent when the source has no page information. */
+  pagination?: Pagination;
   blocks: Block[];
   annotations?: Annotations;
 }

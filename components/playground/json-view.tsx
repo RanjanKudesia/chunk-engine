@@ -3,7 +3,7 @@
 import * as React from "react";
 
 import { CopyButton } from "@/components/copy-button";
-import { BlockList } from "@/components/playground/json-blocks";
+import { BlockList, HeadingTitles } from "@/components/playground/json-blocks";
 import type { Comment, StructuredDocument } from "@/lib/playground/document-types";
 import { cn } from "@/lib/utils";
 
@@ -146,10 +146,15 @@ function Annotations({ doc }: { doc: StructuredDocument }) {
 export function JsonView({ json, doc }: { json: string; doc: StructuredDocument | null }) {
   const [view, setView] = React.useState<"structure" | "raw">("structure");
   const pretty = React.useMemo(() => (doc ? JSON.stringify(doc, null, 2) : json), [doc, json]);
+  const titles = React.useMemo(() => {
+    const m = new Map<number, string>();
+    for (const b of doc?.blocks ?? []) if (b.type === "heading") m.set(b.id, b.text);
+    return m;
+  }, [doc]);
 
   return (
     <div>
-      <div className="mb-3 flex items-center gap-2">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="inline-flex rounded-lg border border-border bg-surface-2 p-0.5">
           {(["structure", "raw"] as const).map((v) => (
             <button
@@ -157,7 +162,7 @@ export function JsonView({ json, doc }: { json: string; doc: StructuredDocument 
               type="button"
               onClick={() => setView(v)}
               className={cn(
-                "rounded-md px-2.5 py-1 font-mono text-xs transition-colors",
+                "whitespace-nowrap rounded-md px-2.5 py-1 font-mono text-xs transition-colors",
                 view === v ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -165,7 +170,10 @@ export function JsonView({ json, doc }: { json: string; doc: StructuredDocument 
             </button>
           ))}
         </div>
-        <span className="font-mono text-[11px] text-muted-foreground">{doc?.schema}</span>
+        <span className="font-mono text-[11px] text-muted-foreground">
+          {doc?.schema}
+          {doc?.pagination ? ` · ${doc.pagination.pages} pages (${doc.pagination.estimated ? "estimated, " : ""}${doc.pagination.basis})` : ""}
+        </span>
         <CopyButton value={pretty} label="Copy JSON" className="ml-auto" />
       </div>
 
@@ -175,7 +183,9 @@ export function JsonView({ json, doc }: { json: string; doc: StructuredDocument 
         </pre>
       ) : (
         <>
-          <BlockList blocks={doc.blocks} />
+          <HeadingTitles.Provider value={titles}>
+            <BlockList blocks={doc.blocks} />
+          </HeadingTitles.Provider>
           <Annotations doc={doc} />
           <Metadata doc={doc} />
         </>

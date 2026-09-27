@@ -43,6 +43,7 @@ the same as for `get_markdown`: a path, bytes, or a file-like object.
   "schema": "chunk-engine/document@1",
   "format": "docx",
   "metadata": { ... },
+  "pagination": { ... },
   "blocks": [ ... ],
   "annotations": { ... }
 }
@@ -53,6 +54,7 @@ the same as for `get_markdown`: a path, bytes, or a file-like object.
 | `schema` | yes | `"chunk-engine/document@1"`. Changes only on a breaking change, so stored JSON can be read back safely. |
 | `format` | yes | The source file's extension. |
 | `metadata` | yes (may be `{}`) | The file's own properties. |
+| `pagination` | only when the file has page information | Where `location.page` comes from — see [Pages](#pages). |
 | `blocks` | yes | The body, in reading order. |
 | `annotations` | only when there are any | Comments, footnotes, endnotes, headers, footers. |
 
@@ -85,8 +87,9 @@ Any block may also carry:
 
 | Field | Meaning |
 | --- | --- |
+| `heading_path` | Ids of the headings the block sits under, outermost first — its place in the outline. A heading's path holds its ancestors, not itself. Absent before the first heading. |
 | `style` | The source's style name (`"heading 1"`, `"List Number"`). |
-| `location` | `{ "section": n }` when the document has more than one section. |
+| `location` | `page` (see [Pages](#pages)), and `section` when the document has more than one section. |
 | `bookmarks` | Bookmark names anchored in the block. |
 | `comments`, `footnotes`, `endnotes` | Ids into `annotations`. |
 | `control` | A content control wrapping the block: `kind`, `tag`, `label`, and `placeholder: true` when the text is still the control's prompt rather than data. |
@@ -102,6 +105,8 @@ returned:
 {
   "type": "table",
   "id": 7,
+  "heading_path": [5],
+  "location": { "page": 1 },
   "rows": [
     { "cells": [{ "text": "Department" }, { "text": "Team" }, { "text": "Members" }, { "text": "Budget ($K)" }] },
     { "cells": [{ "text": "Engineering", "rowspan": 3 }, { "text": "Frontend" }, { "text": "8" }, { "text": "450" }] },
@@ -129,7 +134,8 @@ values always concatenate to exactly `text`. From `all_round.docx`:
 {
   "type": "paragraph",
   "id": 19,
-  "location": { "section": 1 },
+  "heading_path": [0, 17],
+  "location": { "page": 1, "section": 1 },
   "text": "Top of this Page\nSample Document\nSample Document (docx)",
   "spans": [
     { "text": "Top of this Page", "link": "#_top" },
@@ -157,13 +163,15 @@ list that resumes after a heading keeps counting, as it does in Word. From
 ```json
 {
   "type": "list",
-  "id": 48,
+  "id": 47,
+  "heading_path": [45],
+  "location": { "page": 1 },
   "ordered": true,
   "items": [
-    { "level": 0, "text": "Prepare the development environment", "marker": "9.", "id": 47, "style": "List Number" },
-    { "level": 1, "text": "Install the required programming language runtime", "marker": "1.", "id": 49, "style": "List Number 2" },
-    { "level": 1, "text": "Install the document processing library", "marker": "2.", "id": 50, "style": "List Number 2" },
-    { "level": 1, "text": "Create a new project directory", "marker": "3.", "id": 51, "style": "List Number 2" }
+    { "level": 0, "text": "Prepare the development environment", "marker": "9.", "id": 48, "heading_path": [45], "style": "List Number", "location": { "page": 1 } },
+    { "level": 1, "text": "Install the required programming language runtime", "marker": "1.", "id": 49, "heading_path": [45], "style": "List Number 2", "location": { "page": 1 } },
+    { "level": 1, "text": "Install the document processing library", "marker": "2.", "id": 50, "heading_path": [45], "style": "List Number 2", "location": { "page": 1 } },
+    { "level": 1, "text": "Create a new project directory", "marker": "3.", "id": 51, "heading_path": [45], "style": "List Number 2", "location": { "page": 1 } }
   ]
 }
 ```
@@ -174,6 +182,8 @@ list that resumes after a heading keeps counting, as it does in Word. From
 {
   "type": "image",
   "id": 26,
+  "heading_path": [0, 20],
+  "location": { "page": 2, "section": 1 },
   "alt": "Chart of Screen Reader Market Share.\n(Unfortunately, there isn't a way in Word or PDF to include rich formatting, such as a table, in alternate text.)",
   "name": "75a3c27ad7854d78.png"
 }
@@ -184,6 +194,43 @@ list that resumes after a heading keeps counting, as it does in Word. From
 so the block and the bytes join on it. It is absent for formats the engine
 does not extract (`.wmf`, `.emf`, `.pict`); the block is still reported, with
 its `alt`.
+
+### Where a block sits
+
+`heading_path` is what a chunker needs to give a passage its context — the
+section title and every title above it — without walking the document. From
+`all_round.docx`, the paragraph under *Tables › Simple Tables*:
+
+```json
+{ "type": "paragraph", "id": 29, "heading_path": [0, 27, 28], "location": { "page": 2, "section": 1 }, "text": "Simple tables have a uniform number of columns and rows, without any merged cells:" }
+```
+
+Ids `0`, `27` and `28` are the headings *Sample Document*, *Tables* and
+*Simple Tables*. Headings inside text boxes are not part of the outline, as in
+Word's navigation pane.
+
+### Pages
+
+A Word file stores no pages — pages exist only once an application lays the
+document out. What the file does record is where the author forced a page
+break and, when Word saved it, where Word's last layout broke pages. `page`
+is estimated from those, and `pagination` says which:
+
+```json
+"pagination": { "basis": "layout", "pages": 2, "estimated": true }
+```
+
+| `basis` | Meaning |
+| --- | --- |
+| `layout` | Word's saved layout markers (plus forced breaks). Closest to what Word showed when the file was last saved. |
+| `breaks` | Only page breaks the author forced — a lower bound. |
+
+When a file has neither, there is no `pagination` and no block carries a
+`page`: the engine does not guess. Measured against the page count Word itself
+saved in the file, the estimate matched exactly on 8 of 12 Word-saved test
+documents and was within a few pages on long ones (50 for Word's 52). In a
+multi-column section Word marks column breaks the same way as page breaks, so
+such sections can over-count.
 
 ## Annotations
 

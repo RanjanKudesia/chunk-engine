@@ -15,6 +15,9 @@
     "metadata": {
       "$ref": "#/definitions/metadata"
     },
+    "pagination": {
+      "$ref": "#/definitions/pagination"
+    },
     "blocks": {
       "type": "array",
       "items": {
@@ -256,6 +259,14 @@
           "minimum": 0,
           "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
         },
+        "heading_path": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
+        },
         "style": {
           "type": "string",
           "description": "The source's style name, when it has one."
@@ -312,6 +323,14 @@
               "type": "integer",
               "minimum": 0,
               "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
+            },
+            "heading_path": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
             },
             "style": {
               "type": "string",
@@ -385,6 +404,14 @@
               "minimum": 0,
               "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
             },
+            "heading_path": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
+            },
             "style": {
               "type": "string",
               "description": "The source's style name, when it has one."
@@ -448,6 +475,14 @@
               "type": "integer",
               "minimum": 0,
               "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
+            },
+            "heading_path": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
             },
             "style": {
               "type": "string",
@@ -514,6 +549,14 @@
               "minimum": 0,
               "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
             },
+            "heading_path": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
+            },
             "style": {
               "type": "string",
               "description": "The source's style name, when it has one."
@@ -574,6 +617,14 @@
               "type": "integer",
               "minimum": 0,
               "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
+            },
+            "heading_path": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
             },
             "style": {
               "type": "string",
@@ -636,6 +687,14 @@
               "minimum": 0,
               "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
             },
+            "heading_path": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
+            },
             "style": {
               "type": "string",
               "description": "The source's style name, when it has one."
@@ -696,6 +755,14 @@
               "type": "integer",
               "minimum": 0,
               "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
+            },
+            "heading_path": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
             },
             "style": {
               "type": "string",
@@ -759,6 +826,14 @@
               "minimum": 0,
               "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
             },
+            "heading_path": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
+            },
             "style": {
               "type": "string",
               "description": "The source's style name, when it has one."
@@ -812,6 +887,14 @@
               "type": "integer",
               "minimum": 0,
               "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
+            },
+            "heading_path": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
             },
             "style": {
               "type": "string",
@@ -981,6 +1064,34 @@
       },
       "required": [],
       "additionalProperties": false
+    },
+    "pagination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "basis",
+        "pages",
+        "estimated"
+      ],
+      "description": "How location.page was obtained. Absent when the source has no page information; then no block has a page.",
+      "properties": {
+        "basis": {
+          "enum": [
+            "layout",
+            "breaks",
+            "physical"
+          ],
+          "description": "layout: the producing application's saved layout (Word's lastRenderedPageBreak); breaks: only author-forced page breaks; physical: real pages (PDF)."
+        },
+        "pages": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "estimated": {
+          "type": "boolean",
+          "description": "True when pages are inferred — a word-processing file has no pages until it is laid out."
+        }
+      }
     }
   }
 }

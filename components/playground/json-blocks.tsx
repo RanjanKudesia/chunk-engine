@@ -37,8 +37,13 @@ function Spans({ text, spans }: { text: string; spans?: Span[] }) {
   );
 }
 
+/** Heading id -> heading text, so a block's heading_path reads as titles. */
+export const HeadingTitles = React.createContext<Map<number, string>>(new Map());
+
 function Pill({ block, label }: { block: Block; label: string }) {
   const color = blockColor(block.type);
+  const titles = React.useContext(HeadingTitles);
+  const path = block.heading_path?.map((id) => titles.get(id) ?? `#${id}`);
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       <span className="font-mono text-[10px] text-muted-foreground">#{block.id}</span>
@@ -50,6 +55,16 @@ function Pill({ block, label }: { block: Block; label: string }) {
       </span>
       {block.style ? (
         <span className="font-mono text-[10px] text-muted-foreground/70">{block.style}</span>
+      ) : null}
+      {path?.length ? (
+        <span className="min-w-0 truncate font-mono text-[10px] text-muted-foreground/70" title={path.join(" › ")}>
+          {path.join(" › ")}
+        </span>
+      ) : null}
+      {block.location?.page ? (
+        <span className="font-mono text-[10px] text-muted-foreground/70" title="Estimated page">
+          p{block.location.page}
+        </span>
       ) : null}
       {block.control?.placeholder ? (
         <span className="rounded bg-surface-2 px-1 font-mono text-[10px] text-muted-foreground">
