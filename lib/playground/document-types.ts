@@ -1,0 +1,145 @@
+// Types for the structured document the playground renders (`getJson`).
+// COPIED from ../js-chunks/src/document.ts (the published js-chunks types) —
+// the site cannot import a sibling repo on Vercel. Types only, erased at
+// build time. Refresh together with lib/js-chunks-web/ (see PLAYGROUND.md).
+
+export interface DocumentMetadata {
+  title?: string;
+  subject?: string;
+  author?: string;
+  keywords?: string[];
+  description?: string;
+  category?: string;
+  language?: string;
+  created?: string;
+  modified?: string;
+  last_modified_by?: string;
+  revision?: string;
+  application?: string;
+  company?: string;
+  template?: string;
+  /** Counts the producing application recorded (pages, words, …) — reported, not recomputed. */
+  stats?: Record<string, unknown>;
+  /** Format-specific or user-defined properties, typed where the source is. */
+  custom?: Record<string, unknown>;
+}
+
+export interface Location {
+  page?: number;
+  section?: number;
+  slide?: number;
+  sheet?: string;
+  message?: number;
+}
+
+export interface Span {
+  text: string;
+  bold?: true;
+  italic?: true;
+  underline?: true;
+  strike?: true;
+  superscript?: true;
+  subscript?: true;
+  code?: true;
+  link?: string;
+  /** The field this run displays the result of (PAGE, TOC, REF, DATE, …). */
+  field?: string;
+}
+
+export interface Control {
+  kind?: string;
+  tag?: string;
+  label?: string;
+  /** The control still shows its placeholder: the text is a prompt, not data. */
+  placeholder?: true;
+}
+
+export interface BlockCommon {
+  id: number;
+  style?: string;
+  location?: Location;
+  bookmarks?: string[];
+  footnotes?: string[];
+  endnotes?: string[];
+  comments?: string[];
+  control?: Control;
+}
+
+export interface Cell {
+  text: string;
+  spans?: Span[];
+  /** Omitted when 1. */
+  colspan?: number;
+  /** Omitted when 1. Cells a rowspan covers are not repeated in later rows. */
+  rowspan?: number;
+  /** Blocks nested inside the cell (tables within tables). */
+  blocks?: Block[];
+}
+
+export interface Row {
+  cells: Cell[];
+  header?: true;
+}
+
+export interface ListItem extends BlockCommon {
+  level: number;
+  text: string;
+  /** The marker the source displays ("1.", "a)", "•"). */
+  marker?: string;
+  spans?: Span[];
+}
+
+export type Block =
+  | (BlockCommon & { type: "heading"; level: number; text: string; spans?: Span[]; numbering?: string })
+  | (BlockCommon & { type: "paragraph"; text: string; spans?: Span[] })
+  | (BlockCommon & { type: "list"; ordered: boolean; items: ListItem[] })
+  | (BlockCommon & { type: "table"; rows: Row[] })
+  | (BlockCommon & { type: "image"; alt?: string; name?: string })
+  | (BlockCommon & { type: "code"; language?: string; text: string })
+  | (BlockCommon & { type: "text_box"; blocks: Block[] })
+  | (BlockCommon & { type: "page_break" })
+  | (BlockCommon & { type: "section_break" });
+
+export interface Note {
+  id: string;
+  text: string;
+  /** Id of the block that references the note, when resolvable. */
+  block?: number;
+}
+
+export interface Comment {
+  id: string;
+  author?: string;
+  initials?: string;
+  date?: string;
+  text: string;
+  blocks?: number[];
+  /** Id of the comment this replies to. */
+  parent?: string;
+  resolved?: true;
+}
+
+export interface HeaderFooter {
+  kind: "default" | "first" | "even";
+  section?: number;
+  text: string;
+  /** In the file, but the document's settings mean it is never displayed. */
+  unused?: true;
+}
+
+export interface Annotations {
+  footnotes?: Note[];
+  endnotes?: Note[];
+  comments?: Comment[];
+  headers?: HeaderFooter[];
+  footers?: HeaderFooter[];
+}
+
+export interface StructuredDocument {
+  schema: "chunk-engine/document@1";
+  /** The source file's extension, e.g. "docx", "docm". */
+  format: string;
+  metadata: DocumentMetadata;
+  blocks: Block[];
+  annotations?: Annotations;
+}

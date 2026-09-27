@@ -6,6 +6,7 @@ export const chunkPdfMarkdown: (a: number, b: number, c: number, d: number, e: n
 export const chunkPdfMarkdownWithImages: (a: number, b: number, c: any, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number];
 export const getChunks: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number];
 export const getChunksWithImages: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number];
+export const getJson: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const getMarkdown: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const getMarkdownWithImages: (a: number, b: number, c: number, d: number) => [number, number, number];
 export const normalizePdfMarkdown: (a: number, b: number) => [number, number];

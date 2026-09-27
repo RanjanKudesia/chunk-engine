@@ -1,0 +1,205 @@
+"use client";
+
+import * as React from "react";
+import { ImageIcon, MessageSquare } from "lucide-react";
+
+import { blockColor } from "@/data/playground";
+import type { Block, Span } from "@/lib/playground/document-types";
+
+/** Formatted runs. Links are NOT clickable: the document is untrusted input,
+ * so the URL is shown on hover instead of navigating the page. */
+function Spans({ text, spans }: { text: string; spans?: Span[] }) {
+  if (!spans?.length) return <>{text}</>;
+  return (
+    <>
+      {spans.map((s, i) => {
+        let node: React.ReactNode = s.text;
+        if (s.code) node = <code className="font-mono text-[0.9em]">{node}</code>;
+        if (s.superscript) node = <sup>{node}</sup>;
+        if (s.subscript) node = <sub>{node}</sub>;
+        if (s.bold) node = <strong>{node}</strong>;
+        if (s.italic) node = <em>{node}</em>;
+        if (s.underline) node = <u>{node}</u>;
+        if (s.strike) node = <s>{node}</s>;
+        if (s.link || s.field) {
+          node = (
+            <span
+              title={[s.link, s.field && `field: ${s.field}`].filter(Boolean).join(" · ")}
+              className={s.link ? "text-brand underline decoration-dotted underline-offset-2" : "bg-surface-2"}
+            >
+              {node}
+            </span>
+          );
+        }
+        return <React.Fragment key={i}>{node}</React.Fragment>;
+      })}
+    </>
+  );
+}
+
+function Pill({ block, label }: { block: Block; label: string }) {
+  const color = blockColor(block.type);
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      <span className="font-mono text-[10px] text-muted-foreground">#{block.id}</span>
+      <span
+        className="inline-flex items-center gap-1 rounded-full px-1.5 py-px font-mono text-[10px]"
+        style={{ color, background: `color-mix(in srgb, ${color} 12%, transparent)` }}
+      >
+        {label}
+      </span>
+      {block.style ? (
+        <span className="font-mono text-[10px] text-muted-foreground/70">{block.style}</span>
+      ) : null}
+      {block.control?.placeholder ? (
+        <span className="rounded bg-surface-2 px-1 font-mono text-[10px] text-muted-foreground">
+          placeholder{block.control.label ? `: ${block.control.label}` : ""}
+        </span>
+      ) : null}
+      {block.comments?.length ? (
+        <span className="inline-flex items-center gap-0.5 font-mono text-[10px] text-muted-foreground">
+          <MessageSquare className="size-3" />
+          {block.comments.join(", ")}
+        </span>
+      ) : null}
+      {block.footnotes?.length ? (
+        <span className="font-mono text-[10px] text-muted-foreground">fn {block.footnotes.join(", ")}</span>
+      ) : null}
+    </span>
+  );
+}
+
+function Frame({ block, label, children }: { block: Block; label: string; children?: React.ReactNode }) {
+  return (
+    <div
+      className="space-y-1.5 rounded-md border border-border/60 bg-surface px-3 py-2"
+      style={{ borderLeftColor: blockColor(block.type), borderLeftWidth: 3 }}
+    >
+      <Pill block={block} label={label} />
+      {children}
+    </div>
+  );
+}
+
+const HEADING_SIZE = ["text-base", "text-[15px]", "text-sm", "text-sm", "text-sm", "text-sm"];
+
+function BlockView({ block }: { block: Block }) {
+  switch (block.type) {
+    case "heading":
+      return (
+        <Frame block={block} label={`heading · h${block.level}`}>
+          <p className={`${HEADING_SIZE[Math.min(block.level, 6) - 1]} font-semibold`}>
+            {block.numbering ? <span className="mr-1.5 text-muted-foreground">{block.numbering}</span> : null}
+            <Spans text={block.text} spans={block.spans} />
+          </p>
+        </Frame>
+      );
+    case "paragraph":
+      return (
+        <Frame block={block} label="paragraph">
+          <p className="whitespace-pre-wrap break-words text-sm text-foreground/90">
+            <Spans text={block.text} spans={block.spans} />
+          </p>
+        </Frame>
+      );
+    case "list":
+      return (
+        <Frame block={block} label={`list · ${block.ordered ? "ordered" : "bullets"} · ${block.items.length}`}>
+          <ul className="space-y-0.5 text-sm text-foreground/90">
+            {block.items.map((it) => (
+              <li key={it.id} className="flex gap-2" style={{ paddingLeft: `${it.level * 1.25}rem` }} title={`#${it.id} · level ${it.level}`}>
+                <span className="shrink-0 font-mono text-xs text-muted-foreground">{it.marker ?? "·"}</span>
+                <span className="break-words"><Spans text={it.text} spans={it.spans} /></span>
+              </li>
+            ))}
+          </ul>
+        </Frame>
+      );
+    case "table": {
+      const cols = Math.max(0, ...block.rows.map((r) => r.cells.reduce((n, c) => n + (c.colspan ?? 1), 0)));
+      return (
+        <Frame block={block} label={`table · ${block.rows.length}×${cols}`}>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-xs">
+              <tbody>
+                {block.rows.map((r, ri) => (
+                  <tr key={ri}>
+                    {r.cells.map((c, ci) => {
+                      const Tag = r.header ? "th" : "td";
+                      const spanned = (c.rowspan ?? 1) > 1 || (c.colspan ?? 1) > 1;
+                      return (
+                        <Tag
+                          key={ci}
+                          rowSpan={c.rowspan}
+                          colSpan={c.colspan}
+                          title={spanned ? `rowspan ${c.rowspan ?? 1} · colspan ${c.colspan ?? 1}` : undefined}
+                          className={
+                            "border border-border px-2 py-1 text-left align-top whitespace-pre-wrap " +
+                            (spanned ? "bg-brand/5 " : "") +
+                            (r.header ? "font-semibold" : "font-normal")
+                          }
+                        >
+                          <Spans text={c.text} spans={c.spans} />
+                          {c.blocks?.length ? (
+                            <div className="mt-1.5">
+                              <BlockList blocks={c.blocks} />
+                            </div>
+                          ) : null}
+                        </Tag>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Frame>
+      );
+    }
+    case "image":
+      return (
+        <Frame block={block} label="image">
+          <p className="flex items-start gap-2 text-sm text-foreground/80">
+            <ImageIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            <span className="min-w-0">
+              {block.alt ? <span className="whitespace-pre-wrap italic">{block.alt}</span> : <span className="text-muted-foreground">no alt text</span>}
+              {block.name ? <span className="block font-mono text-[11px] text-muted-foreground">{block.name}</span> : null}
+            </span>
+          </p>
+        </Frame>
+      );
+    case "code":
+      return (
+        <Frame block={block} label={`code${block.language ? ` · ${block.language}` : ""}`}>
+          <pre className="overflow-x-auto font-mono text-xs">{block.text}</pre>
+        </Frame>
+      );
+    case "text_box":
+      return (
+        <Frame block={block} label={`text box · ${block.blocks.length}`}>
+          <div className="rounded-md border border-dashed border-border p-2">
+            <BlockList blocks={block.blocks} />
+          </div>
+        </Frame>
+      );
+    default:
+      return (
+        <div className="flex items-center gap-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+          <span>#{block.id}</span>
+          <span className="h-px flex-1 bg-border" />
+          <span>{block.type.replace("_", " ")}</span>
+          <span className="h-px flex-1 bg-border" />
+        </div>
+      );
+  }
+}
+
+export function BlockList({ blocks }: { blocks: Block[] }) {
+  return (
+    <div className="space-y-2">
+      {blocks.map((b) => (
+        <BlockView key={b.id} block={b} />
+      ))}
+    </div>
+  );
+}

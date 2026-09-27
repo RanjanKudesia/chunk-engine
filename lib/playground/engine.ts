@@ -37,6 +37,7 @@ interface WasmModule {
   getChunksWithImages: (...a: unknown[]) => { chunks?: unknown[]; images?: unknown[] };
   getMarkdown: (...a: unknown[]) => string;
   getMarkdownWithImages: (...a: unknown[]) => { markdown: string; images?: unknown[] };
+  getJson: (...a: unknown[]) => string;
   chunkPdfMarkdown: (...a: unknown[]) => unknown;
   chunkPdfMarkdownWithImages: (...a: unknown[]) => { chunks?: unknown[]; images?: unknown[] };
 }
@@ -181,4 +182,12 @@ export async function markdownWithImages(
     markdown: raw.markdown,
     images: ((raw.images ?? []) as { name: string; data: Uint8Array }[]).map(mapImage),
   };
+}
+
+/** The structured document (`chunk-engine/document@1`) as the engine's exact
+ * JSON string — byte-identical to py-chunks / rs-chunks. DOCX family only; any
+ * other extension throws the engine's "unsupported" error. */
+export async function json(data: Uint8Array, filename: string): Promise<string> {
+  const wasm = await load();
+  return wasm.getJson(data, filename);
 }

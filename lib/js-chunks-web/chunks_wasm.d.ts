@@ -33,6 +33,13 @@ export function getChunks(data: Uint8Array, filename: string, mode: string, wind
 export function getChunksWithImages(data: Uint8Array, filename: string, mode: string, window_size: number, overlap: number, sentences_per_chunk: number, paragraphs_per_page: number): any;
 
 /**
+ * The structured document (`chunk-engine/document@1`) as compact JSON. The
+ * string is the engine's exact bytes, so JS parity with py-chunks is checked
+ * on it before any `JSON.parse`.
+ */
+export function getJson(data: Uint8Array, filename: string): string;
+
+/**
  * Convert a document from raw bytes to Markdown.
  */
 export function getMarkdown(data: Uint8Array, filename: string): string;
@@ -61,6 +68,7 @@ export interface InitOutput {
     readonly chunkPdfMarkdownWithImages: (a: number, b: number, c: any, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number];
     readonly getChunks: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number];
     readonly getChunksWithImages: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number];
+    readonly getJson: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly getMarkdown: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly getMarkdownWithImages: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly normalizePdfMarkdown: (a: number, b: number) => [number, number];

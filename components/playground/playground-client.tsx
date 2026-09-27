@@ -4,7 +4,7 @@ import * as React from "react";
 import { ShieldCheck } from "lucide-react";
 import "@js-preview/excel/lib/index.css";
 
-import { playgroundExts, modesFor, type Method } from "@/data/playground";
+import { jsonExts, playgroundExts, modesFor, type Method } from "@/data/playground";
 import * as engine from "@/lib/playground/engine";
 import { useDocumentMarkdown } from "@/lib/playground/use-document-markdown";
 import { useRenderedDocument } from "@/lib/playground/use-rendered-document";
@@ -76,6 +76,8 @@ export function PlaygroundClient() {
   const onSelectExt = React.useCallback((next: string) => {
     setExt(next);
     setMode(modesFor(next)[0]); // keep the selected mode valid for the new family
+    // getJson exists only for the Word family; fall back rather than error.
+    setMethod((m) => (m === "json" && !jsonExts.includes(next) ? "chunks" : m));
   }, []);
 
   const onUpload = React.useCallback(
@@ -154,7 +156,7 @@ export function PlaygroundClient() {
           status={budgeted.status}
           loading={budgeted.loading}
           error={budgeted.error}
-          disabled={method === "markdown"}
+          disabled={method === "markdown" || method === "json"}
         />
       </ConfigPanel>
 

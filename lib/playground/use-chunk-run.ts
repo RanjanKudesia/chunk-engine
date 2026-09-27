@@ -18,7 +18,7 @@ export interface ChunkRun {
   shown: PlaygroundChunk[];
 }
 
-/** Runs the selected method (getChunks / streamChunks / getMarkdown) whenever
+/** Runs the selected method (getChunks / streamChunks / getMarkdown / getJson) whenever
  * the file or any configuration changes, timing it client-side. */
 export function useChunkRun({
   file,
@@ -56,7 +56,10 @@ export function useChunkRun({
       try {
         const t0 = performance.now();
         let out: RunResult;
-        if (method === "markdown") {
+        if (method === "json") {
+          const j = await engine.json(file.bytes, file.name);
+          out = { json: j, elapsedMs: performance.now() - t0 };
+        } else if (method === "markdown") {
           if (listImages) {
             const r = await engine.markdownWithImages(file.bytes, file.name);
             out = { markdown: r.markdown, images: r.images, elapsedMs: performance.now() - t0 };
