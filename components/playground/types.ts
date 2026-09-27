@@ -30,4 +30,4 @@ export interface RunResult {
   elapsedMs: number;
 }
 
-export type LeftView = "document" | "markdown";
+export type LeftView = "document" | "markdown" | "json";

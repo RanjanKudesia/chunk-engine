@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Plus, Minus } from "lucide-react";
 
+import { jsonExts } from "@/data/playground";
 import { cn } from "@/lib/utils";
 import type { PlayFile, LeftView } from "@/components/playground/types";
 import type { RenderedDocument } from "@/lib/playground/use-rendered-document";
@@ -10,6 +11,8 @@ import {
   RenderedView,
   renderedClassFor,
 } from "@/components/playground/rendered-view";
+import { JsonView, parseDocument } from "@/components/playground/json-view";
+import type { DocumentJson } from "@/lib/playground/use-document-json";
 
 type DivRef = React.RefObject<HTMLDivElement | null>;
 
@@ -19,6 +22,7 @@ interface DocumentPaneProps {
   leftView: LeftView;
   setLeftView: (v: LeftView) => void;
   docHtml: string;
+  docJson: DocumentJson;
   rendered: RenderedDocument;
   leftScrollRef: DivRef;
   docxRef: DivRef;
@@ -27,30 +31,45 @@ interface DocumentPaneProps {
   markdownRef: DivRef;
 }
 
+const VIEW_LABEL: Record<LeftView, string> = {
+  document: "rendered",
+  markdown: "markdown",
+  json: "json",
+};
+
 function ViewToggle({
+  ext,
   leftView,
   setLeftView,
 }: {
+  ext: string;
   leftView: LeftView;
   setLeftView: (v: LeftView) => void;
 }) {
   return (
     <div className="inline-flex rounded-md border border-border bg-surface-2 p-0.5">
-      {(["document", "markdown"] as const).map((v) => (
-        <button
-          key={v}
-          type="button"
-          onClick={() => setLeftView(v)}
-          className={cn(
-            "rounded px-2 py-0.5 font-mono text-[11px] transition-colors",
-            leftView === v
-              ? "bg-surface text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {v === "document" ? "rendered" : "markdown"}
-        </button>
-      ))}
+      {(["document", "markdown", "json"] as const).map((v) => {
+        const unavailable = v === "json" && !jsonExts.includes(ext);
+        return (
+          <button
+            key={v}
+            type="button"
+            disabled={unavailable}
+            onClick={() => setLeftView(v)}
+            title={unavailable ? `Structured JSON supports .${jsonExts.join(" .")} for now` : undefined}
+            className={cn(
+              "rounded px-2 py-0.5 font-mono text-[11px] transition-colors",
+              unavailable
+                ? "cursor-not-allowed text-muted-foreground/40"
+                : leftView === v
+                  ? "bg-surface text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {VIEW_LABEL[v]}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -93,6 +112,7 @@ export function DocumentPane({
   leftView,
   setLeftView,
   docHtml,
+  docJson,
   rendered,
   leftScrollRef,
   docxRef,
@@ -123,18 +143,20 @@ export function DocumentPane({
   );
 
   const renderedClass = renderedClassFor(ext);
+  const jsonDoc = React.useMemo(() => parseDocument(docJson.json ?? undefined), [docJson.json]);
 
   return (
     <div className="flex h-[70vh] flex-col overflow-hidden rounded-xl border border-border bg-surface lg:h-full">
-      <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+      {/* Wraps: zoom + three views overflow a phone-width pane on one line. */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
         <h2 className="font-mono text-xs font-normal uppercase tracking-wider text-muted-foreground">
           Document
         </h2>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {leftView === "document" && ext === "docx" ? (
             <ZoomControl zoom={zoom} zoomBy={zoomBy} />
           ) : null}
-          <ViewToggle leftView={leftView} setLeftView={setLeftView} />
+          <ViewToggle ext={ext} leftView={leftView} setLeftView={setLeftView} />
         </div>
       </div>
 
@@ -168,6 +190,17 @@ export function DocumentPane({
               className="playground-doc"
               dangerouslySetInnerHTML={{ __html: docHtml }}
             />
+          ) : (
+            <p className="text-sm text-muted-foreground">Loading…</p>
+          )}
+        </div>
+
+        {/* JSON view — the structured document (getJson) for the same file */}
+        <div className={cn("p-4", leftView !== "json" && "hidden")}>
+          {docJson.error ? (
+            <p className="text-sm text-red-500">{docJson.error}</p>
+          ) : docJson.json !== null ? (
+            <JsonView json={docJson.json} doc={jsonDoc} />
           ) : (
             <p className="text-sm text-muted-foreground">Loading…</p>
           )}

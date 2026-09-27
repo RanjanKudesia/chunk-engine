@@ -7,6 +7,7 @@ import "@js-preview/excel/lib/index.css";
 import { jsonExts, playgroundExts, modesFor, type Method } from "@/data/playground";
 import * as engine from "@/lib/playground/engine";
 import { useDocumentMarkdown } from "@/lib/playground/use-document-markdown";
+import { useDocumentJson } from "@/lib/playground/use-document-json";
 import { useRenderedDocument } from "@/lib/playground/use-rendered-document";
 import { useChunkRun } from "@/lib/playground/use-chunk-run";
 import { useTokenBudget } from "@/lib/playground/use-token-budget";
@@ -78,6 +79,7 @@ export function PlaygroundClient() {
     setMode(modesFor(next)[0]); // keep the selected mode valid for the new family
     // getJson exists only for the Word family; fall back rather than error.
     setMethod((m) => (m === "json" && !jsonExts.includes(next) ? "chunks" : m));
+    setLeftView((v) => (v === "json" && !jsonExts.includes(next) ? "document" : v));
   }, []);
 
   const onUpload = React.useCallback(
@@ -96,6 +98,7 @@ export function PlaygroundClient() {
   );
 
   const docHtml = useDocumentMarkdown(file);
+  const docJson = useDocumentJson(file, leftView === "json");
   const rendered = useRenderedDocument({
     ext,
     file,
@@ -168,6 +171,7 @@ export function PlaygroundClient() {
           leftView={leftView}
           setLeftView={setLeftView}
           docHtml={docHtml}
+          docJson={docJson}
           rendered={rendered}
           leftScrollRef={leftScrollRef}
           docxRef={docxRef}
