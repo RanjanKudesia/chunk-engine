@@ -1,0 +1,986 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://www.chunkengine.dev/schema/document-1.json",
+  "title": "chunk-engine structured document (chunk-engine/document@1)",
+  "description": "Returned by get_json (py-chunks), getJson (js-chunks) and get_json (rs-chunks). One shape for every format; a field a format cannot honestly fill is omitted, never null and never guessed.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "chunk-engine/document@1"
+    },
+    "format": {
+      "type": "string",
+      "description": "The source file's extension, e.g. docx, docm."
+    },
+    "metadata": {
+      "$ref": "#/definitions/metadata"
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/block"
+      }
+    },
+    "annotations": {
+      "$ref": "#/definitions/annotations"
+    }
+  },
+  "required": [
+    "schema",
+    "format",
+    "metadata",
+    "blocks"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "created": {
+          "type": "string"
+        },
+        "modified": {
+          "type": "string"
+        },
+        "last_modified_by": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "application": {
+          "type": "string"
+        },
+        "company": {
+          "type": "string"
+        },
+        "template": {
+          "type": "string"
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "stats": {
+          "type": "object",
+          "description": "Counts the producing application recorded (pages, words, ...); reported, not recomputed."
+        },
+        "custom": {
+          "type": "object",
+          "description": "Format-specific or user-defined properties, typed where the source is."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "location": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "section": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "slide": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sheet": {
+          "type": "string"
+        },
+        "message": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "span": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "bold": {
+          "const": true
+        },
+        "italic": {
+          "const": true
+        },
+        "underline": {
+          "const": true
+        },
+        "strike": {
+          "const": true
+        },
+        "superscript": {
+          "const": true
+        },
+        "subscript": {
+          "const": true
+        },
+        "code": {
+          "const": true
+        },
+        "link": {
+          "type": "string",
+          "description": "URL, or #bookmark for an internal link."
+        },
+        "field": {
+          "type": "string",
+          "description": "Field this run displays the result of (PAGE, TOC, REF, DATE, ...)."
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "control": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "placeholder": {
+          "const": true,
+          "description": "The text is the control's prompt, not data."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "cell": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "spans": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/span"
+          }
+        },
+        "colspan": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "rowspan": {
+          "type": "integer",
+          "minimum": 2,
+          "description": "Cells covered by the span are not repeated in later rows."
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/block"
+          }
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "row": {
+      "type": "object",
+      "properties": {
+        "cells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/cell"
+          }
+        },
+        "header": {
+          "const": true
+        }
+      },
+      "required": [
+        "cells"
+      ],
+      "additionalProperties": false
+    },
+    "list_item": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        },
+        "marker": {
+          "type": "string",
+          "description": "The marker the source displays: 1., a), a bullet glyph."
+        },
+        "spans": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/span"
+          }
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
+        },
+        "style": {
+          "type": "string",
+          "description": "The source's style name, when it has one."
+        },
+        "location": {
+          "$ref": "#/definitions/location"
+        },
+        "bookmarks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "footnotes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "Id in annotations.footnotes"
+          }
+        },
+        "endnotes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "comments": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "Id in annotations.comments"
+          }
+        },
+        "control": {
+          "$ref": "#/definitions/control"
+        }
+      },
+      "required": [
+        "level",
+        "text",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "block": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "heading"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
+            },
+            "style": {
+              "type": "string",
+              "description": "The source's style name, when it has one."
+            },
+            "location": {
+              "$ref": "#/definitions/location"
+            },
+            "bookmarks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "footnotes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.footnotes"
+              }
+            },
+            "endnotes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "comments": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.comments"
+              }
+            },
+            "control": {
+              "$ref": "#/definitions/control"
+            },
+            "level": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "text": {
+              "type": "string"
+            },
+            "spans": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/span"
+              }
+            },
+            "numbering": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "level",
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "paragraph"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
+            },
+            "style": {
+              "type": "string",
+              "description": "The source's style name, when it has one."
+            },
+            "location": {
+              "$ref": "#/definitions/location"
+            },
+            "bookmarks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "footnotes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.footnotes"
+              }
+            },
+            "endnotes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "comments": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.comments"
+              }
+            },
+            "control": {
+              "$ref": "#/definitions/control"
+            },
+            "text": {
+              "type": "string"
+            },
+            "spans": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/span"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "list"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
+            },
+            "style": {
+              "type": "string",
+              "description": "The source's style name, when it has one."
+            },
+            "location": {
+              "$ref": "#/definitions/location"
+            },
+            "bookmarks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "footnotes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.footnotes"
+              }
+            },
+            "endnotes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "comments": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.comments"
+              }
+            },
+            "control": {
+              "$ref": "#/definitions/control"
+            },
+            "ordered": {
+              "type": "boolean"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/list_item"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "ordered",
+            "items"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "table"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
+            },
+            "style": {
+              "type": "string",
+              "description": "The source's style name, when it has one."
+            },
+            "location": {
+              "$ref": "#/definitions/location"
+            },
+            "bookmarks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "footnotes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.footnotes"
+              }
+            },
+            "endnotes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "comments": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.comments"
+              }
+            },
+            "control": {
+              "$ref": "#/definitions/control"
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/row"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "rows"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "image"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
+            },
+            "style": {
+              "type": "string",
+              "description": "The source's style name, when it has one."
+            },
+            "location": {
+              "$ref": "#/definitions/location"
+            },
+            "bookmarks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "footnotes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.footnotes"
+              }
+            },
+            "endnotes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "comments": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.comments"
+              }
+            },
+            "control": {
+              "$ref": "#/definitions/control"
+            },
+            "alt": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string",
+              "description": "Name of the image as list_images returns it."
+            }
+          },
+          "required": [
+            "type",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "code"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
+            },
+            "style": {
+              "type": "string",
+              "description": "The source's style name, when it has one."
+            },
+            "location": {
+              "$ref": "#/definitions/location"
+            },
+            "bookmarks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "footnotes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.footnotes"
+              }
+            },
+            "endnotes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "comments": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.comments"
+              }
+            },
+            "control": {
+              "$ref": "#/definitions/control"
+            },
+            "language": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "text_box"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
+            },
+            "style": {
+              "type": "string",
+              "description": "The source's style name, when it has one."
+            },
+            "location": {
+              "$ref": "#/definitions/location"
+            },
+            "bookmarks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "footnotes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.footnotes"
+              }
+            },
+            "endnotes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "comments": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.comments"
+              }
+            },
+            "control": {
+              "$ref": "#/definitions/control"
+            },
+            "blocks": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/block"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "blocks"
+          ],
+          "additionalProperties": false,
+          "description": "Content outside the main flow that belongs to it."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "page_break"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
+            },
+            "style": {
+              "type": "string",
+              "description": "The source's style name, when it has one."
+            },
+            "location": {
+              "$ref": "#/definitions/location"
+            },
+            "bookmarks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "footnotes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.footnotes"
+              }
+            },
+            "endnotes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "comments": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.comments"
+              }
+            },
+            "control": {
+              "$ref": "#/definitions/control"
+            }
+          },
+          "required": [
+            "type",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "section_break"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
+            },
+            "style": {
+              "type": "string",
+              "description": "The source's style name, when it has one."
+            },
+            "location": {
+              "$ref": "#/definitions/location"
+            },
+            "bookmarks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "footnotes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.footnotes"
+              }
+            },
+            "endnotes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "comments": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.comments"
+              }
+            },
+            "control": {
+              "$ref": "#/definitions/control"
+            }
+          },
+          "required": [
+            "type",
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "note": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "block": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "comment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "initials": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "parent": {
+          "type": "string",
+          "description": "Id of the comment this replies to."
+        },
+        "resolved": {
+          "const": true
+        }
+      },
+      "required": [
+        "id",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "header_footer": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "default",
+            "first",
+            "even"
+          ]
+        },
+        "section": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        },
+        "unused": {
+          "const": true,
+          "description": "In the file, but never displayed under the document's own settings."
+        }
+      },
+      "required": [
+        "kind",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "type": "object",
+      "properties": {
+        "footnotes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/note"
+          }
+        },
+        "endnotes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/note"
+          }
+        },
+        "comments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/comment"
+          }
+        },
+        "headers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/header_footer"
+          }
+        },
+        "footers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/header_footer"
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  }
+}

@@ -44,6 +44,21 @@ function getMarkdown(
 ): Promise<MarkdownWithImages>;
 ```
 
+### getJson
+
+```ts
+function getJson(
+  source: ChunkSource,
+  opts?: { filename?: string },
+): Promise<StructuredDocument>;
+```
+
+The [structured document](/docs/structured-json), fully typed —
+`StructuredDocument`, `Block`, `Cell`, `Span`, `Comment` and the rest are
+exported, and `Block` is a union discriminated on `type`. DOCX family only;
+any other extension rejects with `ChunkError` `kind: "unsupported"`, an
+unparseable file with `kind: "parse"`.
+
 ### streamChunks
 
 ```ts

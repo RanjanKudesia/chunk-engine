@@ -140,11 +140,11 @@ your code.
 
 <LangOnly id="py">
 
-- **The source-agnostic surface is 13 functions.** `get_chunks` and
+- **The source-agnostic surface is 14 functions.** `get_chunks` and
   `stream_chunks` sniff the source type; the five `*_from_path` /
   `*_from_bytes` / `*_from_fileobj` / `*_from_upload` /
   `*_from_s3_presigned_url` variants of each are exported too if you would
-  rather be explicit.
+  rather be explicit. `get_markdown` and `get_json` complete it.
 - **Uploads and URLs are first-class.** `get_chunks_from_upload(file)` handles a
   FastAPI / Starlette / Django upload (read `upload_file.file` under the hood,
   so it is safe in a sync handler), and `get_chunks("https://…")` downloads and
@@ -178,7 +178,7 @@ your code.
 
 <LangOnly id="rs">
 
-- **Options are positional** on the six dispatch functions:
+- **Options are positional** on the dispatch functions that chunk:
   `get_chunks(path, mode, window_size, overlap, sentences_per_chunk,
   paragraphs_per_page)`. For the format-specific knobs (`rows_per_chunk`,
   `delimiter`, `encoding`, `include_headers`, …) use `ChunkOptions` with a

@@ -1,0 +1,241 @@
+---
+title: Structured JSON
+description: The whole document as data — typed blocks, real table cells with merged spans, formatting, list markers, comments, notes, headers, footers and properties — in one schema for every format.
+---
+
+import { Callout } from "fumadocs-ui/components/callout";
+
+Markdown is a rendering of a document. `get_json` returns the document itself:
+every heading, paragraph, list, table and image as a typed block, in reading
+order, with the structure markdown cannot hold — merged table cells, inline
+formatting and links, the list marker Word actually displays, threaded
+comments, footnotes, headers and footers, and the file's own properties.
+
+Store the parts you need however you like: tables as rows in a database,
+headings as an outline, comments as a review queue.
+
+<LangSelect />
+
+<LangCode id="structuredJson" />
+
+| SDK | Function | Returns |
+| --- | --- | --- |
+| Python | `get_json(source, *, filename=None)` | `dict` |
+| JavaScript | `getJson(source, { filename })` | `Promise<StructuredDocument>` (types exported) |
+| Rust | `get_json(path)` / `get_json_from_bytes(data, filename)` | `Result<String>` — compact JSON |
+
+The three SDKs return **byte-identical** JSON for the same file. Sources are
+the same as for `get_markdown`: a path, bytes, or a file-like object.
+
+<Callout type="info" title="Supported formats">
+  `.docx`, `.docm`, `.dotx` and `.dotm` today. Every other format raises
+  `ValueError` (Python) / rejects with `kind: "unsupported"` (JavaScript) /
+  returns `ChunkError::Unsupported` (Rust). It never falls back to wrapping the
+  markdown in JSON — that would lose exactly the structure this output exists
+  to keep. More formats will fill the same schema as each gains a native
+  builder.
+</Callout>
+
+## The shape
+
+```json
+{
+  "schema": "chunk-engine/document@1",
+  "format": "docx",
+  "metadata": { ... },
+  "blocks": [ ... ],
+  "annotations": { ... }
+}
+```
+
+| Key | Always present | What it is |
+| --- | --- | --- |
+| `schema` | yes | `"chunk-engine/document@1"`. Changes only on a breaking change, so stored JSON can be read back safely. |
+| `format` | yes | The source file's extension. |
+| `metadata` | yes (may be `{}`) | The file's own properties. |
+| `blocks` | yes | The body, in reading order. |
+| `annotations` | only when there are any | Comments, footnotes, endnotes, headers, footers. |
+
+**Absent means unknown, never guessed.** A field the source does not carry is
+omitted — never `null`, never a default. Booleans such as `bold` appear only
+when `true`; `colspan` and `rowspan` only when greater than 1.
+
+A JSON Schema for validation is published at
+[`/schema/document-1.json`](/schema/document-1.json) (draft-07). It is strict:
+an unexpected key fails validation.
+
+## Blocks
+
+Every block has a `type` and an `id`. Ids are unique within the document and
+**increase in reading order** — a list comes before its items, a table before
+the tables nested in its cells — so sorting by `id` reproduces the document.
+They are not guaranteed to be contiguous.
+
+| `type` | Fields |
+| --- | --- |
+| `heading` | `level` (1–9), `text`, `spans`, `numbering` — the heading's own number when it is numbered (e.g. `"2."`) |
+| `paragraph` | `text`, `spans` |
+| `list` | `ordered`, `items` — each item has `level`, `text`, `marker`, `spans` and its own `id` |
+| `table` | `rows` → `cells` → `text`, `spans`, `colspan`, `rowspan`, `blocks` (nested tables, images) |
+| `image` | `alt`, `name` |
+| `text_box` | `blocks` — content in a text box, kept together |
+| `page_break`, `section_break` | — |
+
+Any block may also carry:
+
+| Field | Meaning |
+| --- | --- |
+| `style` | The source's style name (`"heading 1"`, `"List Number"`). |
+| `location` | `{ "section": n }` when the document has more than one section. |
+| `bookmarks` | Bookmark names anchored in the block. |
+| `comments`, `footnotes`, `endnotes` | Ids into `annotations`. |
+| `control` | A content control wrapping the block: `kind`, `tag`, `label`, and `placeholder: true` when the text is still the control's prompt rather than data. |
+
+### Tables: one cell per cell
+
+Markdown repeats a merged cell's text into every column and row it covers,
+because a pipe table cannot express a span. Here each cell appears **once**,
+with its span. This is the merged-cell table from `tables.docx`, exactly as
+returned:
+
+```json
+{
+  "type": "table",
+  "id": 7,
+  "rows": [
+    { "cells": [{ "text": "Department" }, { "text": "Team" }, { "text": "Members" }, { "text": "Budget ($K)" }] },
+    { "cells": [{ "text": "Engineering", "rowspan": 3 }, { "text": "Frontend" }, { "text": "8" }, { "text": "450" }] },
+    { "cells": [{ "text": "Backend" }, { "text": "12" }, { "text": "680" }] },
+    { "cells": [{ "text": "DevOps" }, { "text": "5" }, { "text": "320" }] },
+    { "cells": [{ "text": "Marketing", "rowspan": 2 }, { "text": "Digital" }, { "text": "6" }, { "text": "280" }] },
+    { "cells": [{ "text": "Content" }, { "text": "4" }, { "text": "150" }] }
+  ]
+}
+```
+
+A row whose cells are covered by a `rowspan` above simply has fewer cells.
+`header: true` marks a row only when the source flags it as a repeating
+header row — a first row that merely looks like a header is not labelled one.
+Tables nested inside a cell, and pictures inside a cell, are in that cell's
+`blocks`.
+
+### Text and spans
+
+`text` is the plain text. `spans` break it into runs of uniform formatting and
+are present only when something is formatted or linked; the spans' `text`
+values always concatenate to exactly `text`. From `all_round.docx`:
+
+```json
+{
+  "type": "paragraph",
+  "id": 19,
+  "location": { "section": 1 },
+  "text": "Top of this Page\nSample Document\nSample Document (docx)",
+  "spans": [
+    { "text": "Top of this Page", "link": "#_top" },
+    { "text": "\n" },
+    { "text": "Sample Document", "link": "http://www.dhs.state.il.us/page.aspx?item=67072" },
+    { "text": "\n" },
+    { "text": "Sample Document (docx)", "link": "http://www.dhs.state.il.us/OneNetLibrary/27897/documents/Initiatives/IITAA/Sample-Document.docx" }
+  ]
+}
+```
+
+A span can carry `bold`, `italic`, `underline`, `strike`, `superscript`,
+`subscript`, `link` (a URL, or `#bookmark` for a link inside the document) and
+`field` — the field whose result the run displays (`HYPERLINK`, `TOC`, `PAGE`, …).
+A word split across differently formatted runs is joined exactly as Word
+shows it, with no space inserted.
+
+### Lists: the marker Word shows
+
+`marker` is computed from the document's own numbering definitions — the
+format (`1.`, `a)`, `iv.`, bullets), the nesting, and continuation. A numbered
+list that resumes after a heading keeps counting, as it does in Word. From
+`lists.docx` (first four items of this list shown):
+
+```json
+{
+  "type": "list",
+  "id": 48,
+  "ordered": true,
+  "items": [
+    { "level": 0, "text": "Prepare the development environment", "marker": "9.", "id": 47, "style": "List Number" },
+    { "level": 1, "text": "Install the required programming language runtime", "marker": "1.", "id": 49, "style": "List Number 2" },
+    { "level": 1, "text": "Install the document processing library", "marker": "2.", "id": 50, "style": "List Number 2" },
+    { "level": 1, "text": "Create a new project directory", "marker": "3.", "id": 51, "style": "List Number 2" }
+  ]
+}
+```
+
+### Images
+
+```json
+{
+  "type": "image",
+  "id": 26,
+  "alt": "Chart of Screen Reader Market Share.\n(Unfortunately, there isn't a way in Word or PDF to include rich formatting, such as a table, in alternate text.)",
+  "name": "75a3c27ad7854d78.png"
+}
+```
+
+`name` is the name the image's bytes are published under by
+`get_markdown(..., list_images=True)` and `get_chunks(..., list_images=True)`,
+so the block and the bytes join on it. It is absent for formats the engine
+does not extract (`.wmf`, `.emf`, `.pict`); the block is still reported, with
+its `alt`.
+
+## Annotations
+
+Comments, footnotes and endnotes point at the blocks they belong to, and the
+blocks point back. This is `corpus_comments.docx` in full, minus `metadata`:
+
+```json
+{
+  "blocks": [
+    { "type": "paragraph", "id": 0, "comments": ["1", "2"], "text": "The pricing section needs review before we ship." },
+    { "type": "paragraph", "id": 1, "comments": ["3"], "text": "Second paragraph, also commented for the thread test." },
+    { "type": "paragraph", "id": 2, "text": "An uncommented closing paragraph." }
+  ],
+  "annotations": {
+    "comments": [
+      { "id": "1", "author": "Asha Rao", "initials": "AR", "date": "2026-07-01T10:15:00Z", "text": "Please double-check the Q3 numbers here.", "blocks": [0] },
+      { "id": "2", "author": "Ben Ito", "initials": "BI", "date": "2026-07-01T11:00:00Z", "text": "Confirmed against the ledger - looks right.", "blocks": [0], "parent": "1", "resolved": true },
+      { "id": "3", "author": "Asha Rao", "initials": "AR", "date": "2026-07-02T09:30:00Z", "text": "Standalone note on the second paragraph.", "blocks": [1] }
+    ]
+  }
+}
+```
+
+`parent` threads a reply to the comment it answers; `resolved` marks a
+thread closed in Word.
+
+| Key | Entries |
+| --- | --- |
+| `comments` | `id`, `author`, `initials`, `date`, `text`, `blocks`, `parent`, `resolved` |
+| `footnotes`, `endnotes` | `id`, `text`, `block` (the block that references it) |
+| `headers`, `footers` | `kind` (`default` / `first` / `even`), `section`, `text`, and `unused: true` when the document's own settings mean it is never displayed |
+
+## Metadata
+
+The file's properties, as its authoring application recorded them:
+
+| Key | |
+| --- | --- |
+| `title`, `subject`, `author`, `description`, `category`, `language` | strings |
+| `keywords` | list of strings |
+| `created`, `modified`, `last_modified_by`, `revision` | as recorded |
+| `application`, `company`, `template` | strings |
+| `stats` | counts the application saved — `pages`, `words`, `characters`, … These are the authoring tool's figures, reported as-is, not recomputed. |
+| `custom` | the document's custom properties, typed as stored |
+
+## What to know
+
+- **Tracked changes** are reported with the changes accepted: inserted text
+  is included and deleted text is not. Who made each change is not reported.
+- **Ruby text** (furigana) is not reported; the base text is.
+- **Indentation** is not reported. List nesting comes from the list level,
+  not from how far a paragraph is indented.
+- **Text in headers and footers** is joined run by run with a space, so a word
+  split across differently formatted runs can gain a space there. Body text
+  does not have this problem.

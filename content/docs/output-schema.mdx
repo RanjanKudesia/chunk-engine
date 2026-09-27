@@ -46,11 +46,11 @@ parameters.
 
 <LangOnly id="rs">
 There is **no streaming function on the dispatch layer** in `rs-chunks`.
-`chunks_rs` re-exports six source-agnostic entry points (`get_chunks`,
+`chunks_rs` re-exports eight source-agnostic entry points (`get_chunks`,
 `get_chunks_from_bytes`, `get_chunks_with_images_from_bytes`, `get_markdown`,
-`get_markdown_from_bytes`, `get_markdown_with_images_from_bytes`) and none of
-them stream. Streaming is per-format: `chunks_rs::formats::pdf::stream_chunks`
-and friends. See [Streaming](/docs/streaming).
+`get_markdown_from_bytes`, `get_markdown_with_images_from_bytes`, `get_json`,
+`get_json_from_bytes`) and none of them stream. Streaming is per-format:
+`chunks_rs::formats::pdf::stream` and friends. See [Streaming](/docs/streaming).
 </LangOnly>
 
 ## Order and indexing

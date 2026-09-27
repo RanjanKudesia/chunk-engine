@@ -44,6 +44,13 @@ output blocks per family — see the
   `table`, `sheet`, `sliding_window`, `page_aware`, `semantic`.
 - **CSV / TSV**: `row` (default), `sliding_window`, `page_aware`.
 
+## Structured JSON
+
+`get_json` / `getJson` returns the [structured document](/docs/structured-json)
+for **`.docx`, `.docm`, `.dotx` and `.dotm`**. Other formats are rejected as
+unsupported rather than converted from their markdown; each will be added as
+it gets a builder that reads its native structure.
+
 ## Markdown conversion
 
 `get_markdown` supports documents, spreadsheets, and delimited files — Word,

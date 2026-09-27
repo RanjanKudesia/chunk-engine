@@ -1141,6 +1141,77 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     },
   },
 
+  // ── Structured JSON (get_json) ───────────────────────────────────────────
+  // Each dialect was run against test_files/docx/tables.docx and
+  // corpus_comments.docx before publishing.
+  structuredJson: {
+    py: {
+      filename: "structured.py",
+      code: `from py_chunks import get_json
+
+doc = get_json("report.docx")            # -> dict, schema "chunk-engine/document@1"
+
+for block in doc["blocks"]:
+    if block["type"] == "heading":
+        print("#" * block["level"], block["text"])
+    elif block["type"] == "table":
+        for row in block["rows"]:
+            # A merged cell appears once, carrying rowspan / colspan.
+            print([cell["text"] for cell in row["cells"]])
+
+# Comments, footnotes, headers and footers point back at block ids.
+for c in doc.get("annotations", {}).get("comments", []):
+    print(c.get("author"), c["text"], "reply to:", c.get("parent"))`,
+    },
+    js: {
+      filename: "structured.ts",
+      code: `import { getJson, type StructuredDocument } from "js-chunks";
+
+const doc: StructuredDocument = await getJson("./report.docx");
+
+for (const block of doc.blocks) {
+  if (block.type === "heading") console.log("#".repeat(block.level), block.text);
+  if (block.type === "table") {
+    // A merged cell appears once, carrying rowspan / colspan.
+    for (const row of block.rows) console.log(row.cells.map((c) => c.text));
+  }
+}
+
+for (const c of doc.annotations?.comments ?? []) {
+  console.log(c.author, c.text, "reply to:", c.parent);
+}`,
+    },
+    rs: {
+      filename: "main.rs",
+      code: `// Cargo.toml: rs-chunks, serde_json
+use chunks_rs::get_json;
+use serde_json::Value;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let doc: Value = serde_json::from_str(&get_json("report.docx")?)?;
+
+    for block in doc["blocks"].as_array().into_iter().flatten() {
+        match block["type"].as_str() {
+            Some("heading") => println!("{}", block["text"].as_str().unwrap_or("")),
+            Some("table") => {
+                for row in block["rows"].as_array().into_iter().flatten() {
+                    let cells: Vec<&str> = row["cells"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|c| c["text"].as_str())
+                        .collect();
+                    println!("{cells:?}");
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}`,
+    },
+  },
+
   images: {
     py: {
       filename: "images.py",

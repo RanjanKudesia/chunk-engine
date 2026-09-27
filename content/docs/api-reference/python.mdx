@@ -16,18 +16,18 @@ metadata, so it cannot drift from what pip installed.
 
 ## What the package exports
 
-`py_chunks.__all__` contains **55 names**, in five groups:
+`py_chunks.__all__` contains **56 names**, in five groups:
 
 | Group | Count | Names |
 | --- | --- | --- |
 | Package metadata | 1 | `__version__` |
 | Result types | 2 | `ChunksResult`, `MarkdownResult` |
-| Source-agnostic entry points | 13 | `get_chunks`, `get_markdown`, `stream_chunks`, and the `_from_path` / `_from_bytes` / `_from_fileobj` / `_from_upload` / `_from_s3_presigned_url` families |
+| Source-agnostic entry points | 14 | `get_chunks`, `get_markdown`, `get_json`, `stream_chunks`, and the `_from_path` / `_from_bytes` / `_from_fileobj` / `_from_upload` / `_from_s3_presigned_url` families |
 | Per-format chunkers | 36 | 18 `chunk_*` / `stream_chunk_*` pairs |
 
 ## Source-agnostic entry points
 
-These are the 13 functions most callers use. All keyword arguments after `*`
+These are the 14 functions most callers use. All keyword arguments after `*`
 are keyword-only.
 
 ### get_chunks
@@ -68,6 +68,18 @@ def get_markdown(
 `get_markdown` takes no chunking parameters — it produces the document's
 Markdown, not chunks. Returns `str`, or a `MarkdownResult` when
 `list_images=True`.
+
+### get_json
+
+```python
+def get_json(source, *, filename: str | None = None) -> dict[str, Any]
+```
+
+The [structured document](/docs/structured-json): typed blocks, table cells
+with their spans, formatting, list markers, comments, notes, headers, footers
+and properties. Accepts a path, bytes or a file-like object. DOCX family only
+(`.docx`, `.docm`, `.dotx`, `.dotm`); any other extension raises `ValueError`,
+and a file that cannot be parsed raises `RuntimeError`.
 
 ### stream_chunks
 
