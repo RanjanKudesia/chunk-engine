@@ -1,10 +1,53 @@
 "use client";
 
 import * as React from "react";
-import { ImageIcon, MessageSquare } from "lucide-react";
+import { ChevronRight, ImageIcon, MessageSquare } from "lucide-react";
 
 import { blockColor } from "@/data/playground";
 import type { Block, Span } from "@/lib/playground/document-types";
+import { cn } from "@/lib/utils";
+
+/** "metadata · N fields" — the same expander the chunk cards use, so a block's
+ * facts are found the same way a chunk's are. Shows the fields exactly as the
+ * JSON has them. */
+export function MetaToggle({
+  label,
+  value,
+  defaultOpen = false,
+}: {
+  label: string;
+  value: Record<string, unknown>;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = React.useState(defaultOpen);
+  const n = Object.keys(value).length;
+  if (!n) return null;
+  return (
+    <div className="-mx-3 -mb-2 border-t border-border/60">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center gap-1.5 px-3 py-1.5 text-left font-mono text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ChevronRight className={cn("size-3 transition-transform", open && "rotate-90")} />
+        {label} · {n} field{n === 1 ? "" : "s"}
+      </button>
+      {open ? (
+        <pre className="max-h-56 overflow-auto border-t border-border/60 bg-background/50 px-3 py-2 font-mono text-[11px] leading-relaxed text-foreground/80">
+          {JSON.stringify(value, null, 2)}
+        </pre>
+      ) : null}
+    </div>
+  );
+}
+
+/** A block's own fields, minus its content (text, formatting, rows, items,
+ * children) — what a chunk calls metadata. */
+function blockMeta(block: Block): Record<string, unknown> {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { text, spans, rows, items, blocks, type, ...rest } = block as Block & Record<string, unknown>;
+  return rest;
+}
 
 /** Formatted runs. Links are NOT clickable: the document is untrusted input,
  * so the URL is shown on hover instead of navigating the page. */
@@ -92,6 +135,7 @@ function Frame({ block, label, children }: { block: Block; label: string; childr
     >
       <Pill block={block} label={label} />
       {children}
+      <MetaToggle label="metadata" value={blockMeta(block)} />
     </div>
   );
 }

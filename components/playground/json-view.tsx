@@ -3,7 +3,7 @@
 import * as React from "react";
 
 import { CopyButton } from "@/components/copy-button";
-import { BlockList, HeadingTitles } from "@/components/playground/json-blocks";
+import { BlockList, HeadingTitles, MetaToggle } from "@/components/playground/json-blocks";
 import type { Comment, StructuredDocument } from "@/lib/playground/document-types";
 import { cn } from "@/lib/utils";
 
@@ -22,37 +22,15 @@ function Heading({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Metadata({ doc }: { doc: StructuredDocument }) {
-  const { stats, custom, keywords, ...rest } = doc.metadata;
-  const scalars = Object.entries(rest).filter(([, v]) => v !== undefined);
-  const extra = { ...(stats ?? {}), ...(custom ?? {}) };
-  if (!scalars.length && !keywords?.length && !Object.keys(extra).length) return null;
+/** Document-level facts, first — the file's properties and page estimate. */
+function DocumentMeta({ doc }: { doc: StructuredDocument }) {
+  const value: Record<string, unknown> = { format: doc.format, ...doc.metadata };
+  if (doc.pagination) value.pagination = doc.pagination;
   return (
-    <>
-      <Heading>metadata</Heading>
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-3 gap-y-0.5 font-mono text-[11px]">
-        {scalars.map(([k, v]) => (
-          <React.Fragment key={k}>
-            <dt className="text-muted-foreground">{k}</dt>
-            <dd className="break-words text-foreground/90">{String(v)}</dd>
-          </React.Fragment>
-        ))}
-        {keywords?.length ? (
-          <>
-            <dt className="text-muted-foreground">keywords</dt>
-            <dd className="text-foreground/90">{keywords.join(", ")}</dd>
-          </>
-        ) : null}
-        {Object.keys(extra).length ? (
-          <>
-            <dt className="text-muted-foreground">stats · custom</dt>
-            <dd className="break-words text-foreground/70">
-              {Object.entries(extra).map(([k, v]) => `${k} ${String(v)}`).join(" · ")}
-            </dd>
-          </>
-        ) : null}
-      </dl>
-    </>
+    <div className="mb-3 rounded-md border border-border/60 bg-surface px-3 pt-2 pb-2">
+      <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">document</p>
+      <MetaToggle label="metadata" value={value} defaultOpen />
+    </div>
   );
 }
 
@@ -183,11 +161,11 @@ export function JsonView({ json, doc }: { json: string; doc: StructuredDocument 
         </pre>
       ) : (
         <>
+          <DocumentMeta doc={doc} />
           <HeadingTitles.Provider value={titles}>
             <BlockList blocks={doc.blocks} />
           </HeadingTitles.Provider>
           <Annotations doc={doc} />
-          <Metadata doc={doc} />
         </>
       )}
     </div>
