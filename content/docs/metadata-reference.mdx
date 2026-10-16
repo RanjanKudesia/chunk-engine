@@ -296,7 +296,7 @@ first line of text — what a reader would call its title.
 
 | Mode | Keys |
 | --- | --- |
-| `default` / `structural` | `section_heading` (`str \| null`), `section_heading_level` (`int \| null`), `page_number` (`int`), `footnotes` (`list` of `{id, text}`), `endnotes` (`list`), `document_metadata` (`header_text`, `footer_text`, `image_count` — **no `source_type`**) |
+| `default` / `structural` | `section_heading` (`str \| null`), `section_heading_level` (`int \| null`), `page_number` (`int`), `footnotes` (`list` of `{id, text}`), `endnotes` (`list`), `document_metadata` (`header_text` / `footer_text` — the first section's default running header/footer, `null` when it has none; `image_count` — pictures placed in the body, each placement counted; **no `source_type`**) |
 | `section` | `section_heading` (`str`), `section_heading_level`, `section_level`, `heading_path` (**a `str` here, not a list**), `document_metadata` |
 | `semantic` | `merge_reason` (`str`, singular — [values](#enumerated-values)), `paragraph_count`, `section_heading`, `section_heading_level`, `document_metadata` |
 | `sliding_window` | `window_index`, `window_size`, `overlap`, `paragraph_indices` (`list[int]`), `paragraph_meta` (`list` of `{is_heading, …}`), `heading_count`, `list_item_count`, `document_metadata` |

@@ -1417,16 +1417,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
       code: `from py_chunks import get_chunks
 
 # DOCX is one of the few formats whose page_aware chunks carry a real
-# page_number. page_break_type says where each boundary came from.
+# page_number. page_break_type says what ended each page.
 for c in get_chunks("all_round.docx", mode="page_aware"):
     m = c["metadata"]
     print(c["content_type"], "| page", m["page_number"], "|", m["page_break_type"])
 
-# page_aware | page 1 | explicit    <- <w:br w:type="page"/> in the file
-# page_aware | page 2 | rendered    <- <w:lastRenderedPageBreak/> hint
-# page_aware | page 3 | section     <- <w:sectPr> boundary
-# page_aware | page 4 | rendered
-# page_aware | page 5 | estimated   <- no marker; paragraphs_per_page fallback`,
+# page_aware | page 1 | explicit    <- ended by <w:br w:type="page"/>
+# page_aware | page 2 | rendered    <- ended where Word's saved layout broke the page
+# page_aware | page 3 | estimated   <- the last page: nothing ends it`,
     },
     js: {
       filename: "page-aware-docx.ts",
@@ -1439,9 +1437,7 @@ for (const c of await getChunks("./all_round.docx", { mode: "page_aware" })) {
 
 // page_aware | page 1 | explicit
 // page_aware | page 2 | rendered
-// page_aware | page 3 | section
-// page_aware | page 4 | rendered
-// page_aware | page 5 | estimated
+// page_aware | page 3 | estimated
 
 // On a PDF the same loop prints \`undefined\` for every page_number —
 // PDF page_aware does not emit that key at all.`,
@@ -1460,9 +1456,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 // page_aware | page 1 | "explicit"
 // page_aware | page 2 | "rendered"
-// page_aware | page 3 | "section"
-// page_aware | page 4 | "rendered"
-// page_aware | page 5 | "estimated"`,
+// page_aware | page 3 | "estimated"`,
     },
   },
 
