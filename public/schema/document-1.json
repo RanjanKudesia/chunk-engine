@@ -302,6 +302,11 @@
         },
         "control": {
           "$ref": "#/definitions/control"
+        },
+        "paragraph": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
         }
       },
       "required": [
@@ -367,6 +372,11 @@
             },
             "control": {
               "$ref": "#/definitions/control"
+            },
+            "paragraph": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
             },
             "level": {
               "type": "integer",
@@ -448,6 +458,11 @@
             "control": {
               "$ref": "#/definitions/control"
             },
+            "paragraph": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+            },
             "text": {
               "type": "string"
             },
@@ -519,6 +534,11 @@
             },
             "control": {
               "$ref": "#/definitions/control"
+            },
+            "paragraph": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
             },
             "ordered": {
               "type": "boolean"
@@ -593,6 +613,11 @@
             "control": {
               "$ref": "#/definitions/control"
             },
+            "paragraph": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+            },
             "rows": {
               "type": "array",
               "items": {
@@ -662,6 +687,11 @@
             "control": {
               "$ref": "#/definitions/control"
             },
+            "paragraph": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+            },
             "alt": {
               "type": "string"
             },
@@ -675,6 +705,77 @@
             "id"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "drawing"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Unique within the document and increasing in reading order (not necessarily contiguous); annotations point at it."
+            },
+            "heading_path": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
+            },
+            "style": {
+              "type": "string",
+              "description": "The source's style name, when it has one."
+            },
+            "location": {
+              "$ref": "#/definitions/location"
+            },
+            "bookmarks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "footnotes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.footnotes"
+              }
+            },
+            "endnotes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "comments": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Id in annotations.comments"
+              }
+            },
+            "control": {
+              "$ref": "#/definitions/control"
+            },
+            "paragraph": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+            },
+            "alt": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id"
+          ],
+          "additionalProperties": false,
+          "description": "A drawing with no picture behind it (a chart, a shape, SmartArt), with its author-given description."
         },
         {
           "type": "object",
@@ -730,6 +831,11 @@
             },
             "control": {
               "$ref": "#/definitions/control"
+            },
+            "paragraph": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
             },
             "language": {
               "type": "string"
@@ -800,6 +906,11 @@
             "control": {
               "$ref": "#/definitions/control"
             },
+            "paragraph": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+            },
             "blocks": {
               "type": "array",
               "items": {
@@ -869,6 +980,11 @@
             },
             "control": {
               "$ref": "#/definitions/control"
+            },
+            "paragraph": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
             }
           },
           "required": [
@@ -931,6 +1047,11 @@
             },
             "control": {
               "$ref": "#/definitions/control"
+            },
+            "paragraph": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
             }
           },
           "required": [

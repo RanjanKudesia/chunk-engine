@@ -227,6 +227,15 @@ function BlockView({ block }: { block: Block }) {
           </p>
         </Frame>
       );
+    case "drawing":
+      return (
+        <Frame block={block} label="drawing">
+          <p className="flex items-start gap-2 text-sm text-foreground/80">
+            <ImageIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            {block.alt ? <span className="min-w-0 whitespace-pre-wrap italic">{block.alt}</span> : <span className="text-muted-foreground">chart, shape or other drawing — no description</span>}
+          </p>
+        </Frame>
+      );
     case "code":
       return (
         <Frame block={block} label={`code${block.language ? ` · ${block.language}` : ""}`}>

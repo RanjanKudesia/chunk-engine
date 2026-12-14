@@ -66,6 +66,9 @@ export interface BlockCommon {
   endnotes?: string[];
   comments?: string[];
   control?: Control;
+  /** Id of an earlier block from the same source paragraph: a picture or a
+   * break sharing a paragraph with text (or another picture). Word only. */
+  paragraph?: number;
 }
 
 export interface Cell {
@@ -98,6 +101,8 @@ export type Block =
   | (BlockCommon & { type: "list"; ordered: boolean; items: ListItem[] })
   | (BlockCommon & { type: "table"; rows: Row[] })
   | (BlockCommon & { type: "image"; alt?: string; name?: string })
+  /** A drawing with no picture behind it (chart, shape, SmartArt). */
+  | (BlockCommon & { type: "drawing"; alt?: string })
   | (BlockCommon & { type: "code"; language?: string; text: string })
   | (BlockCommon & { type: "text_box"; blocks: Block[] })
   | (BlockCommon & { type: "page_break" })

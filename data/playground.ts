@@ -187,6 +187,7 @@ const BLOCK_CT: Record<string, string> = {
   list: "bullet_list",
   table: "table",
   image: "image",
+  drawing: "image",
   code: "code_block",
   text_box: "mixed_content",
   page_break: "header_footer",

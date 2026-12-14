@@ -80,6 +80,7 @@ They are not guaranteed to be contiguous.
 | `list` | `ordered`, `items` — each item has `level`, `text`, `marker`, `spans` and its own `id` |
 | `table` | `rows` → `cells` → `text`, `spans`, `colspan`, `rowspan`, `blocks` (nested tables, images) |
 | `image` | `alt`, `name` |
+| `drawing` | `alt` — a drawing with no picture behind it: a chart, a shape, SmartArt |
 | `text_box` | `blocks` — content in a text box, kept together |
 | `page_break`, `section_break` | — |
 
@@ -93,6 +94,7 @@ Any block may also carry:
 | `bookmarks` | Bookmark names anchored in the block. |
 | `comments`, `footnotes`, `endnotes` | Ids into `annotations`. |
 | `control` | A content control wrapping the block: `kind`, `tag`, `label`, and `placeholder: true` when the text is still the control's prompt rather than data. |
+| `paragraph` | On a picture, drawing or break that shares a source paragraph with an earlier block (its text, or another picture): that block's id. Absent when the block has a paragraph of its own. |
 
 ### Tables: one cell per cell
 
@@ -184,6 +186,7 @@ list that resumes after a heading keeps counting, as it does in Word. From
   "id": 26,
   "heading_path": [0, 20],
   "location": { "page": 2, "section": 1 },
+  "paragraph": 25,
   "alt": "Chart of Screen Reader Market Share.\n(Unfortunately, there isn't a way in Word or PDF to include rich formatting, such as a table, in alternate text.)",
   "name": "75a3c27ad7854d78.png"
 }
@@ -194,6 +197,9 @@ list that resumes after a heading keeps counting, as it does in Word. From
 so the block and the bytes join on it. It is absent for formats the engine
 does not extract (`.wmf`, `.emf`, `.pict`); the block is still reported, with
 its `alt`.
+
+`paragraph: 25` says the picture sits in the same Word paragraph as block 25
+(here, the sentence that introduces it) rather than in a paragraph of its own.
 
 ### Where a block sits
 
