@@ -81,12 +81,12 @@ export const methods: { id: Method; label: string; fn: string; hint: string }[] 
   { id: "chunks", label: "getChunks", fn: "getChunks", hint: "Batch — the full array of typed chunks." },
   { id: "stream", label: "streamChunks", fn: "streamChunks", hint: "Same chunks, revealed one at a time." },
   { id: "markdown", label: "getMarkdown", fn: "getMarkdown", hint: "The document converted to a Markdown string." },
-  { id: "json", label: "getJson", fn: "getJson", hint: "The document as structured data — typed blocks, table cells with spans, comments. DOCX family." },
+  { id: "json", label: "getJson", fn: "getJson", hint: "The document as structured data — typed blocks, table cells with spans, comments. Word and PDF." },
 ];
 
 /** Extensions with structured JSON output — mirrors the engine's
  * `JSON_FORMATS` (rs-chunks dispatch.rs). Other formats reject `getJson`. */
-export const jsonExts = ["docx", "docm", "dotx", "dotm"];
+export const jsonExts = ["docx", "docm", "dotx", "dotm", "pdf"];
 
 /** Document chunking modes (DOCX and the other prose formats). */
 export const docModes = [

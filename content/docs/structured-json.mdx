@@ -28,7 +28,7 @@ The three SDKs return **byte-identical** JSON for the same file. Sources are
 the same as for `get_markdown`: a path, bytes, or a file-like object.
 
 <Callout type="info" title="Supported formats">
-  `.docx`, `.docm`, `.dotx` and `.dotm` today. Every other format raises
+  `.docx`, `.docm`, `.dotx`, `.dotm` and `.pdf` today. Every other format raises
   `ValueError` (Python) / rejects with `kind: "unsupported"` (JavaScript) /
   returns `ChunkError::Unsupported` (Rust). It never falls back to wrapping the
   markdown in JSON — that would lose exactly the structure this output exists
@@ -230,6 +230,7 @@ is estimated from those, and `pagination` says which:
 | --- | --- |
 | `layout` | Word's saved layout markers (plus forced breaks). Closest to what Word showed when the file was last saved. |
 | `breaks` | Only page breaks the author forced — a lower bound. |
+| `physical` | The file has real pages (PDF): `page` is the page the block is printed on, and `estimated` is `false`. |
 
 When a file has neither, there is no `pagination` and no block carries a
 `page`: the engine does not guess. Measured against the page count Word itself
@@ -282,7 +283,34 @@ The file's properties, as its authoring application recorded them:
 | `stats` | counts the application saved — `pages`, `words`, `characters`, … These are the authoring tool's figures, reported as-is, not recomputed. |
 | `custom` | the document's custom properties, typed as stored |
 
+For a PDF these come from the document information dictionary (`/Info`):
+`Title`, `Author`, `Subject`, `Keywords`, `Creator` → `application`,
+`CreationDate` / `ModDate` → `created` / `modified` (ISO 8601, at the precision
+and with the time zone the file gives), `Producer` → `custom.producer`, and any
+other key into `custom` as written — and from the XMP metadata stream
+(`dc:title`, `dc:creator`, `xmp:CreateDate`, …). Where both say something, XMP
+wins unless `/Info` was saved later than the XMP stream's date stamp, as
+ISO 32000-1 §14.3.2 specifies; the other source fills whatever the winner
+lacks. `language` is the document's `/Lang`.
+
 ## What to know
+
+**PDF**
+
+- **A PDF has no headings, lists or tables of its own** — only text placed on
+  a page. The engine infers them: headings from type size, ranked across the
+  whole document (the same reading `get_markdown` uses); list items from their
+  markers; tables from text aligned in columns. The JSON reports what it
+  inferred. Table cells carry text only — no spans, no merges, no header flag.
+- **A byline set as columns** (authors side by side, emails underneath) is one
+  paragraph with one line per author, not a table.
+- **Images** carry the name `list_images` publishes them under
+  (`image_p3_1.png` — page, then order on the page) and no `alt`: a PDF image
+  has no alternative text unless the file is tagged, which is not read yet.
+- **A PDF with no extractable text** (a scan) raises the same error as
+  `get_markdown`; the JSON never stands in page images for content.
+
+**Word**
 
 - **Tracked changes** are reported with the changes accepted: inserted text
   is included and deleted text is not. Who made each change is not reported.

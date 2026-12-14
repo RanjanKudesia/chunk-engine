@@ -9,7 +9,6 @@
  * here runs 100% client-side; uploaded bytes never leave the browser.
  */
 
-import { pdfToMarkdown } from "./pdf";
 
 export interface PlaygroundChunk {
   content: string;
@@ -38,8 +37,6 @@ interface WasmModule {
   getMarkdown: (...a: unknown[]) => string;
   getMarkdownWithImages: (...a: unknown[]) => { markdown: string; images?: unknown[] };
   getJson: (...a: unknown[]) => string;
-  chunkPdfMarkdown: (...a: unknown[]) => unknown;
-  chunkPdfMarkdownWithImages: (...a: unknown[]) => { chunks?: unknown[]; images?: unknown[] };
 }
 
 let _mod: WasmModule | null = null;
@@ -86,10 +83,6 @@ function mapImage(raw: { name: string; data: Uint8Array }): PlaygroundImage {
   return { name: raw.name, data: raw.data };
 }
 
-function extOf(filename: string): string {
-  const dot = filename.lastIndexOf(".");
-  return dot >= 0 ? filename.slice(dot + 1).toLowerCase() : "";
-}
 
 export async function chunk(
   data: Uint8Array,
@@ -97,19 +90,6 @@ export async function chunk(
   o: ChunkOpts
 ): Promise<PlaygroundChunk[]> {
   const wasm = await load();
-  if (extOf(filename) === "pdf") {
-    const conv = await pdfToMarkdown(data, false);
-    const raw = wasm.chunkPdfMarkdown(
-      conv.markdown,
-      conv.totalPages,
-      o.mode,
-      o.windowSize,
-      o.overlap,
-      o.sentencesPerChunk,
-      o.paragraphsPerPage
-    ) as RawChunk[] | null;
-    return (raw ?? []).map(mapChunk);
-  }
   const raw = wasm.getChunks(
     data,
     filename,
@@ -128,23 +108,6 @@ export async function chunkWithImages(
   o: ChunkOpts
 ): Promise<{ chunks: PlaygroundChunk[]; images: PlaygroundImage[] }> {
   const wasm = await load();
-  if (extOf(filename) === "pdf") {
-    const conv = await pdfToMarkdown(data, true);
-    const raw = wasm.chunkPdfMarkdownWithImages(
-      conv.markdown,
-      conv.images.map((i) => ({ name: i.name, data: i.data })),
-      conv.totalPages,
-      o.mode,
-      o.windowSize,
-      o.overlap,
-      o.sentencesPerChunk,
-      o.paragraphsPerPage
-    );
-    return {
-      chunks: ((raw.chunks ?? []) as RawChunk[]).map(mapChunk),
-      images: ((raw.images ?? []) as { name: string; data: Uint8Array }[]).map(mapImage),
-    };
-  }
   const raw = wasm.getChunksWithImages(
     data,
     filename,
@@ -161,9 +124,6 @@ export async function chunkWithImages(
 }
 
 export async function markdown(data: Uint8Array, filename: string): Promise<string> {
-  if (extOf(filename) === "pdf") {
-    return (await pdfToMarkdown(data, false)).markdown;
-  }
   const wasm = await load();
   return wasm.getMarkdown(data, filename);
 }
@@ -172,10 +132,6 @@ export async function markdownWithImages(
   data: Uint8Array,
   filename: string
 ): Promise<{ markdown: string; images: PlaygroundImage[] }> {
-  if (extOf(filename) === "pdf") {
-    const conv = await pdfToMarkdown(data, true);
-    return { markdown: conv.markdown, images: conv.images };
-  }
   const wasm = await load();
   const raw = wasm.getMarkdownWithImages(data, filename);
   return {
@@ -185,8 +141,8 @@ export async function markdownWithImages(
 }
 
 /** The structured document (`chunk-engine/document@1`) as the engine's exact
- * JSON string — byte-identical to py-chunks / rs-chunks. DOCX family only; any
- * other extension throws the engine's "unsupported" error. */
+ * JSON string — byte-identical to py-chunks / rs-chunks. Word family and PDF;
+ * any other extension throws the engine's "unsupported" error. */
 export async function json(data: Uint8Array, filename: string): Promise<string> {
   const wasm = await load();
   return wasm.getJson(data, filename);
