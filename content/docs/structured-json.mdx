@@ -30,8 +30,8 @@ the same as for `get_markdown`: a path, bytes, or a file-like object.
 <Callout type="info" title="Supported formats">
   Word (`.docx`, `.docm`, `.dotx`, `.dotm`), `.pdf`, PowerPoint (`.pptx`,
   `.potx`, `.potm`, `.ppsx`, `.ppsm`), spreadsheets (`.xlsx`, `.xls`, `.xlsm`,
-  `.xlsb`, `.ods`, `.xltx`, `.xltm`) and delimited text (`.csv`, `.tsv`)
-  today. Every other format raises
+  `.xlsb`, `.ods`, `.xltx`, `.xltm`), delimited text (`.csv`, `.tsv`), HTML
+  (`.html`, `.htm`) and `.epub` today. Every other format raises
   `ValueError` (Python) / rejects with `kind: "unsupported"` (JavaScript) /
   returns `ChunkError::Unsupported` (Rust). It never falls back to wrapping the
   markdown in JSON — that would lose exactly the structure this output exists
@@ -59,7 +59,7 @@ the same as for `get_markdown`: a path, bytes, or a file-like object.
 | `metadata` | yes (may be `{}`) | The file's own properties. |
 | `pagination` | only when the file has page information | Where `location.page` comes from — see [Pages](#pages). |
 | `blocks` | yes | The body, in reading order. |
-| `annotations` | only when there are any | Comments, footnotes, endnotes, headers, footers; for a presentation, one record per slide; for a workbook, one record per sheet. |
+| `annotations` | only when there are any | Comments, footnotes, endnotes, headers, footers; for a presentation, one record per slide; for a workbook, one record per sheet; for a book, one record per chapter. |
 
 **Absent means unknown, never guessed.** A field the source does not carry is
 omitted — never `null`, never a default. Booleans such as `bold` appear only
@@ -93,7 +93,7 @@ Any block may also carry:
 | --- | --- |
 | `heading_path` | Ids of the headings the block sits under, outermost first — its place in the outline. A heading's path holds its ancestors, not itself. Absent before the first heading. |
 | `style` | The source's style name (`"heading 1"`, `"List Number"`). |
-| `location` | `page` (see [Pages](#pages)), and `section` when the document has more than one section. In a presentation: `slide`, and `shape` on text — the text box it came from, counted from 1 in the slide's drawing order, so blocks with the same `slide` and `shape` share one box. In a workbook: `sheet`, and on a sheet's table `range` — the cells it covers, A1-style (`"B5:K200"`). |
+| `location` | `page` (see [Pages](#pages)), and `section` when the document has more than one section. In a presentation: `slide`, and `shape` on text — the text box it came from, counted from 1 in the slide's drawing order, so blocks with the same `slide` and `shape` share one box. In a workbook: `sheet`, and on a sheet's table `range` — the cells it covers, A1-style (`"B5:K200"`). In a book: `chapter`, the spine document it came from, counted from 1. |
 | `bookmarks` | Bookmark names anchored in the block. |
 | `comments`, `footnotes`, `endnotes` | Ids into `annotations`. |
 | `control` | A content control wrapping the block: `kind`, `tag`, `label`, and `placeholder: true` when the text is still the control's prompt rather than data. |
@@ -273,6 +273,7 @@ thread closed in Word.
 | `footnotes`, `endnotes` | `id`, `text`, `block` (the block that references it) |
 | `headers`, `footers` | `kind` (`default` / `first` / `even`), `section`, `text`, and `unused: true` when the document's own settings mean it is never displayed |
 | `sheets` | One per worksheet, in order, empty and unreadable ones included: `name`, `error` (why the sheet could not be read), `tables` (named tables: `name`, `range`, `columns`), `named_ranges` (ODS: `name`, `range`), `print_areas` |
+| `chapters` | One per chapter (EPUB spine document), in reading order, empty ones included: `number`, `href` (its path in the package), `navigation: true` for the book's own table of contents |
 | `slides` | One per slide, in order, empty slides included: `number`, `title`, `hidden: true` when the slide is hidden from the slide show (its content is still in `blocks`), `section`, `notes` (speaker notes, one line per paragraph) |
 
 A presentation's slide facts live in `slides`, not in the body. This is
@@ -310,6 +311,14 @@ A PowerPoint file's, and an Excel workbook's (`.xlsx`, `.xlsm`, `.xlsb`,
 `.xltx`, `.xltm`), come from the same package properties as a Word file's.
 `.xls` and `.ods` properties are not read yet. A CSV/TSV file has none; its
 detected delimiter is `custom.delimiter`.
+
+An HTML page's come from its `<head>`: `<title>`, `<html lang>`, and
+`<meta name="author" | "description" | "keywords">`. An EPUB's come from its
+package document: `title`, `author` (the first creator), `language`,
+`keywords` (the subjects), and in `custom` every Dublin Core list as written
+(`creators`, `identifiers`, `publishers`, `contributors`, `subjects`,
+`languages`), plus `identifier`, `epub_version`, the book's `toc` and any
+`skipped_spine_items`.
 
 For a PDF these come from the document information dictionary (`/Info`):
 `Title`, `Author`, `Subject`, `Keywords`, `Creator` → `application`,
@@ -404,6 +413,17 @@ lacks. `language` is the document's `/Lang`.
 - **One `table` block of the records as parsed**: rows keep their own length,
   and empty rows are kept. The first row has `header: true` when the engine
   judges it to be a header. Cells carry text only.
+
+**HTML and EPUB**
+
+- **Blocks are what the engine's HTML reader finds**: headings `<h1>`–`<h6>`,
+  paragraphs, code, lists and tables, in document order. Scripts, styles,
+  `<noscript>`, `<svg>` and `<canvas>` are skipped. Navigation menus are kept,
+  as ordinary text. List items and table cells are text only, so nested lists
+  come out flat and there is no header flag.
+- **Images are not blocks yet**: `list_images` still finds them.
+- **An EPUB is its chapters in reading order**: each spine document's blocks
+  carry `location.chapter`, and each chapter starts its own heading outline.
 
 **Word**
 

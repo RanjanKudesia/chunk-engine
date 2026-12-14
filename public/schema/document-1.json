@@ -111,6 +111,11 @@
           "type": "integer",
           "minimum": 0
         },
+        "chapter": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The chapter (an EPUB spine document), from 1 in reading order."
+        },
         "shape": {
           "type": "integer",
           "minimum": 1,
@@ -1274,6 +1279,28 @@
       ],
       "additionalProperties": false
     },
+    "chapter": {
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "href": {
+          "type": "string",
+          "description": "Its path inside the package."
+        },
+        "navigation": {
+          "type": "boolean",
+          "description": "The book's own table of contents, not content."
+        }
+      },
+      "required": [
+        "number",
+        "href"
+      ],
+      "additionalProperties": false
+    },
     "annotations": {
       "type": "object",
       "properties": {
@@ -1320,6 +1347,13 @@
             "$ref": "#/definitions/sheet"
           },
           "description": "One record per worksheet, in order, empty and unreadable ones included."
+        },
+        "chapters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/chapter"
+          },
+          "description": "One record per chapter, in reading order, empty ones included."
         }
       },
       "required": [],

@@ -28,6 +28,8 @@ export interface Location {
   page?: number;
   section?: number;
   slide?: number;
+  /** The chapter (an EPUB spine document), from 1 in reading order. */
+  chapter?: number;
   /** The shape on the slide the text came from, from 1 in drawing order. */
   shape?: number;
   sheet?: string;
@@ -159,6 +161,17 @@ export interface Annotations {
   slides?: SlideRecord[];
   /** One per worksheet, in order, empty and unreadable ones included. */
   sheets?: SheetRecord[];
+  /** One per chapter, in reading order, empty ones included. */
+  chapters?: ChapterRecord[];
+}
+
+/** One content document of a book (an EPUB spine item). */
+export interface ChapterRecord {
+  number: number;
+  /** Its path inside the package. */
+  href: string;
+  /** The book's own table of contents, not content. */
+  navigation?: boolean;
 }
 
 /** A worksheet's own facts. */

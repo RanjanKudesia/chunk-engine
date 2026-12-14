@@ -110,6 +110,11 @@ function Pill({ block, label }: { block: Block; label: string }) {
           {block.location.range ? `!${block.location.range}` : ""}
         </span>
       ) : null}
+      {block.location?.chapter ? (
+        <span className="font-mono text-[10px] text-muted-foreground/70" title="Chapter">
+          ch{block.location.chapter}
+        </span>
+      ) : null}
       {block.location?.slide ? (
         <span className="font-mono text-[10px] text-muted-foreground/70" title="Slide">
           s{block.location.slide}

@@ -72,8 +72,25 @@ function Annotations({ doc }: { doc: StructuredDocument }) {
   ];
   const slides = a.slides ?? [];
   const sheets = a.sheets ?? [];
+  const chapters = a.chapters ?? [];
   return (
     <>
+      {chapters.length ? (
+        <>
+          <Heading>chapters · {chapters.length}</Heading>
+          <ul className="space-y-1 text-sm text-foreground/90">
+            {chapters.map((ch) => (
+              <li key={ch.number} className={cn(ch.navigation && "opacity-50")}>
+                <span className="mr-2 font-mono text-[10px] text-muted-foreground">
+                  ch{ch.number}
+                  {ch.navigation ? " · navigation" : ""}
+                </span>
+                {ch.href}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       {sheets.length ? (
         <>
           <Heading>sheets · {sheets.length}</Heading>
