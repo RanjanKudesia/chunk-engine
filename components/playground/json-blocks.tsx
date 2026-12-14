@@ -104,6 +104,11 @@ function Pill({ block, label }: { block: Block; label: string }) {
           {path.join(" › ")}
         </span>
       ) : null}
+      {block.location?.slide ? (
+        <span className="font-mono text-[10px] text-muted-foreground/70" title="Slide">
+          s{block.location.slide}
+        </span>
+      ) : null}
       {block.location?.page ? (
         <span className="font-mono text-[10px] text-muted-foreground/70" title="Estimated page">
           p{block.location.page}
@@ -234,6 +239,11 @@ function BlockView({ block }: { block: Block }) {
             <ImageIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             {block.alt ? <span className="min-w-0 whitespace-pre-wrap italic">{block.alt}</span> : <span className="text-muted-foreground">chart, shape or other drawing — no description</span>}
           </p>
+          {block.blocks?.length ? (
+            <div className="mt-2 rounded-md border border-dashed border-border p-2">
+              <BlockList blocks={block.blocks} />
+            </div>
+          ) : null}
         </Frame>
       );
     case "code":

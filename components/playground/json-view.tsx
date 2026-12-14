@@ -70,8 +70,27 @@ function Annotations({ doc }: { doc: StructuredDocument }) {
     ...(a.headers ?? []).map((h) => ({ ...h, where: "header" })),
     ...(a.footers ?? []).map((h) => ({ ...h, where: "footer" })),
   ];
+  const slides = a.slides ?? [];
   return (
     <>
+      {slides.length ? (
+        <>
+          <Heading>slides · {slides.length}</Heading>
+          <ul className="space-y-1 text-sm text-foreground/90">
+            {slides.map((sl) => (
+              <li key={sl.number} className={cn(sl.hidden && "opacity-50")}>
+                <span className="mr-2 font-mono text-[10px] text-muted-foreground">
+                  slide {sl.number}
+                  {sl.section ? ` · ${sl.section}` : ""}
+                  {sl.hidden ? " · hidden" : ""}
+                </span>
+                {sl.title ?? <span className="text-muted-foreground">untitled</span>}
+                {sl.notes ? <span className="block whitespace-pre-wrap pl-4 text-xs text-muted-foreground">notes: {sl.notes}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       {roots.length ? (
         <>
           <Heading>comments · {comments.length}</Heading>

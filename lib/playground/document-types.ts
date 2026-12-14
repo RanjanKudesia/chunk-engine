@@ -28,6 +28,8 @@ export interface Location {
   page?: number;
   section?: number;
   slide?: number;
+  /** The shape on the slide the text came from, from 1 in drawing order. */
+  shape?: number;
   sheet?: string;
   message?: number;
 }
@@ -102,7 +104,12 @@ export type Block =
   | (BlockCommon & { type: "table"; rows: Row[] })
   | (BlockCommon & { type: "image"; alt?: string; name?: string })
   /** A drawing with no picture behind it (chart, shape, SmartArt). */
-  | (BlockCommon & { type: "drawing"; alt?: string })
+  | (BlockCommon & {
+      type: "drawing";
+      alt?: string;
+      /** What it holds as content: a chart's data table, SmartArt's text. */
+      blocks?: Block[];
+    })
   | (BlockCommon & { type: "code"; language?: string; text: string })
   | (BlockCommon & { type: "text_box"; blocks: Block[] })
   | (BlockCommon & { type: "page_break" })
@@ -141,6 +148,19 @@ export interface Annotations {
   comments?: Comment[];
   headers?: HeaderFooter[];
   footers?: HeaderFooter[];
+  /** One record per slide, in order, empty slides included. */
+  slides?: SlideRecord[];
+}
+
+/** A slide's own facts (PowerPoint). */
+export interface SlideRecord {
+  number: number;
+  title?: string;
+  /** Hidden from the slide show; its content is still in `blocks`. */
+  hidden?: boolean;
+  section?: string;
+  /** Speaker notes, one line per paragraph. */
+  notes?: string;
 }
 
 export interface Pagination {

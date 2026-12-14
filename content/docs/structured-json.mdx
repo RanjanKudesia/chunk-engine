@@ -28,7 +28,8 @@ The three SDKs return **byte-identical** JSON for the same file. Sources are
 the same as for `get_markdown`: a path, bytes, or a file-like object.
 
 <Callout type="info" title="Supported formats">
-  `.docx`, `.docm`, `.dotx`, `.dotm` and `.pdf` today. Every other format raises
+  Word (`.docx`, `.docm`, `.dotx`, `.dotm`), `.pdf`, and PowerPoint (`.pptx`,
+  `.potx`, `.potm`, `.ppsx`, `.ppsm`) today. Every other format raises
   `ValueError` (Python) / rejects with `kind: "unsupported"` (JavaScript) /
   returns `ChunkError::Unsupported` (Rust). It never falls back to wrapping the
   markdown in JSON — that would lose exactly the structure this output exists
@@ -56,7 +57,7 @@ the same as for `get_markdown`: a path, bytes, or a file-like object.
 | `metadata` | yes (may be `{}`) | The file's own properties. |
 | `pagination` | only when the file has page information | Where `location.page` comes from — see [Pages](#pages). |
 | `blocks` | yes | The body, in reading order. |
-| `annotations` | only when there are any | Comments, footnotes, endnotes, headers, footers. |
+| `annotations` | only when there are any | Comments, footnotes, endnotes, headers, footers; for a presentation, one record per slide. |
 
 **Absent means unknown, never guessed.** A field the source does not carry is
 omitted — never `null`, never a default. Booleans such as `bold` appear only
@@ -80,7 +81,7 @@ They are not guaranteed to be contiguous.
 | `list` | `ordered`, `items` — each item has `level`, `text`, `marker`, `spans` and its own `id` |
 | `table` | `rows` → `cells` → `text`, `spans`, `colspan`, `rowspan`, `blocks` (nested tables, images) |
 | `image` | `alt`, `name` |
-| `drawing` | `alt` — a drawing with no picture behind it: a chart, a shape, SmartArt |
+| `drawing` | `alt`, `blocks` — a drawing with no picture behind it: a chart, a shape, SmartArt. `blocks` holds what it contains as content: a chart's data table, SmartArt's text. |
 | `text_box` | `blocks` — content in a text box, kept together |
 | `page_break`, `section_break` | — |
 
@@ -90,7 +91,7 @@ Any block may also carry:
 | --- | --- |
 | `heading_path` | Ids of the headings the block sits under, outermost first — its place in the outline. A heading's path holds its ancestors, not itself. Absent before the first heading. |
 | `style` | The source's style name (`"heading 1"`, `"List Number"`). |
-| `location` | `page` (see [Pages](#pages)), and `section` when the document has more than one section. |
+| `location` | `page` (see [Pages](#pages)), and `section` when the document has more than one section. In a presentation: `slide`, and `shape` on text — the text box it came from, counted from 1 in the slide's drawing order, so blocks with the same `slide` and `shape` share one box. |
 | `bookmarks` | Bookmark names anchored in the block. |
 | `comments`, `footnotes`, `endnotes` | Ids into `annotations`. |
 | `control` | A content control wrapping the block: `kind`, `tag`, `label`, and `placeholder: true` when the text is still the control's prompt rather than data. |
@@ -269,6 +270,25 @@ thread closed in Word.
 | `comments` | `id`, `author`, `initials`, `date`, `text`, `blocks`, `parent`, `resolved` |
 | `footnotes`, `endnotes` | `id`, `text`, `block` (the block that references it) |
 | `headers`, `footers` | `kind` (`default` / `first` / `even`), `section`, `text`, and `unused: true` when the document's own settings mean it is never displayed |
+| `slides` | One per slide, in order, empty slides included: `number`, `title`, `hidden: true` when the slide is hidden from the slide show (its content is still in `blocks`), `section`, `notes` (speaker notes, one line per paragraph) |
+
+A presentation's slide facts live in `slides`, not in the body. This is
+`corpus_notes.pptx` in full, minus `metadata`:
+
+```json
+{
+  "blocks": [
+    { "type": "heading", "id": 0, "location": { "slide": 1, "shape": 1 }, "level": 1, "text": "Slide with speaker notes" },
+    { "type": "heading", "id": 1, "location": { "slide": 2, "shape": 1 }, "level": 1, "text": "Second slide" }
+  ],
+  "annotations": {
+    "slides": [
+      { "number": 1, "title": "Slide with speaker notes", "notes": "First slide notes: remember the intro." },
+      { "number": 2, "title": "Second slide", "notes": "Second slide notes:\nline two of notes." }
+    ]
+  }
+}
+```
 
 ## Metadata
 
@@ -282,6 +302,8 @@ The file's properties, as its authoring application recorded them:
 | `application`, `company`, `template` | strings |
 | `stats` | counts the application saved — `pages`, `words`, `characters`, … These are the authoring tool's figures, reported as-is, not recomputed. |
 | `custom` | the document's custom properties, typed as stored |
+
+A PowerPoint file's come from the same package properties as a Word file's.
 
 For a PDF these come from the document information dictionary (`/Info`):
 `Title`, `Author`, `Subject`, `Keywords`, `Creator` → `application`,
@@ -309,6 +331,33 @@ lacks. `language` is the document's `/Lang`.
   has no alternative text unless the file is tagged, which is not read yet.
 - **A PDF with no extractable text** (a scan) raises the same error as
   `get_markdown`; the JSON never stands in page images for content.
+
+**PowerPoint**
+
+- **Each slide's title is a level-1 heading**, placed first among the slide's
+  blocks: the first title placeholder that has text. Everything else on the
+  slide follows in drawing order and carries that heading in `heading_path`.
+  A slide with no title has no heading, and its blocks have no `heading_path`.
+- **A paragraph is a list item exactly when `get_markdown` lists it**: it has
+  a bullet, or sits in a body text box without turning its bullet off. List
+  items carry no `marker`; PowerPoint numbers them when it draws the slide.
+- **SmartArt and charts come after the rest of the slide**, as `drawing`
+  blocks, which is also where chunks and markdown put them. A chart's
+  `drawing` holds its data as a table (first row the header) and has no `alt`
+  yet: chart titles are not read. This is `corpus_smartart.pptx`'s one slide:
+
+  ```json
+  { "type": "list", "id": 0, "location": { "slide": 1, "shape": 1 }, "ordered": false, "items": [{ "level": 0, "text": "SmartArt below", "id": 1, "location": { "slide": 1, "shape": 1 } }] },
+  { "type": "drawing", "id": 2, "location": { "slide": 1 }, "blocks": [
+    { "type": "paragraph", "id": 3, "location": { "slide": 1 }, "text": "Alpha step" },
+    { "type": "paragraph", "id": 4, "location": { "slide": 1 }, "text": "Beta step" }
+  ] }
+  ```
+- **Merged table cells** are one cell with `colspan` / `rowspan`. Table cells
+  carry text only, with no spans.
+- **Not reported:** slide layouts and masters (their placeholder prompts),
+  comments, animations, and embedded objects. A presentation has no
+  `pagination`: slides are not pages.
 
 **Word**
 

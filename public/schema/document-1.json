@@ -111,6 +111,11 @@
           "type": "integer",
           "minimum": 0
         },
+        "shape": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The shape on the slide the block's text belongs to, counted from 1 in the slide's drawing order. Blocks with the same slide and shape come from one text frame."
+        },
         "sheet": {
           "type": "string"
         },
@@ -768,6 +773,13 @@
             },
             "alt": {
               "type": "string"
+            },
+            "blocks": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/block"
+              },
+              "description": "What the drawing holds as content: a chart's data table, SmartArt's text."
             }
           },
           "required": [
@@ -1149,6 +1161,35 @@
       ],
       "additionalProperties": false
     },
+    "slide": {
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "As location.slide."
+        },
+        "title": {
+          "type": "string"
+        },
+        "hidden": {
+          "type": "boolean",
+          "description": "The author hid the slide from the slide show. Its content is still in blocks."
+        },
+        "section": {
+          "type": "string",
+          "description": "The presentation section the slide is in."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Speaker notes, one line per paragraph."
+        }
+      },
+      "required": [
+        "number"
+      ],
+      "additionalProperties": false
+    },
     "annotations": {
       "type": "object",
       "properties": {
@@ -1181,6 +1222,13 @@
           "items": {
             "$ref": "#/definitions/header_footer"
           }
+        },
+        "slides": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/slide"
+          },
+          "description": "One record per slide, in order, including slides with no content."
         }
       },
       "required": [],
