@@ -31,6 +31,8 @@ export interface Location {
   /** The shape on the slide the text came from, from 1 in drawing order. */
   shape?: number;
   sheet?: string;
+  /** The cells a spreadsheet block covers, A1-style (`"B5:K200"`). */
+  range?: string;
   message?: number;
 }
 
@@ -75,6 +77,11 @@ export interface BlockCommon {
 
 export interface Cell {
   text: string;
+  /**
+   * What a spreadsheet cell holds when `text` does not say it. Omitted on a
+   * non-empty string and on an empty cell; `"string"` marks an empty string.
+   */
+  type?: "string" | "number" | "boolean" | "date" | "duration" | "error";
   spans?: Span[];
   /** Omitted when 1. */
   colspan?: number;
@@ -150,6 +157,21 @@ export interface Annotations {
   footers?: HeaderFooter[];
   /** One record per slide, in order, empty slides included. */
   slides?: SlideRecord[];
+  /** One per worksheet, in order, empty and unreadable ones included. */
+  sheets?: SheetRecord[];
+}
+
+/** A worksheet's own facts. */
+export interface SheetRecord {
+  name: string;
+  /** Why the sheet could not be read. */
+  error?: string;
+  /** Named tables (OOXML table parts). */
+  tables?: { name: string; range: string; columns?: string[] }[];
+  /** Named cell ranges (ODS). */
+  named_ranges?: { name: string; range: string }[];
+  /** A1-style print areas. */
+  print_areas?: string[];
 }
 
 /** A slide's own facts (PowerPoint). */

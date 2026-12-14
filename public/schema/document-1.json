@@ -119,6 +119,10 @@
         "sheet": {
           "type": "string"
         },
+        "range": {
+          "type": "string",
+          "description": "The cells a spreadsheet block covers, A1-style (\"B5:K200\")."
+        },
         "message": {
           "type": "integer",
           "minimum": 0
@@ -193,6 +197,17 @@
       "properties": {
         "text": {
           "type": "string"
+        },
+        "type": {
+          "enum": [
+            "string",
+            "number",
+            "boolean",
+            "date",
+            "duration",
+            "error"
+          ],
+          "description": "What the cell holds when text does not say it; absent on a non-empty string and on an empty cell. Spreadsheets only."
         },
         "spans": {
           "type": "array",
@@ -1190,6 +1205,75 @@
       ],
       "additionalProperties": false
     },
+    "sheet": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string",
+          "description": "Why the sheet could not be read."
+        },
+        "tables": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "range": {
+                "type": "string"
+              },
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "name",
+              "range"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Named tables (OOXML table parts)."
+        },
+        "named_ranges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "range": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "range"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Named cell ranges (ODS)."
+        },
+        "print_areas": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "A1-style print areas."
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
     "annotations": {
       "type": "object",
       "properties": {
@@ -1229,6 +1313,13 @@
             "$ref": "#/definitions/slide"
           },
           "description": "One record per slide, in order, including slides with no content."
+        },
+        "sheets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/sheet"
+          },
+          "description": "One record per worksheet, in order, empty and unreadable ones included."
         }
       },
       "required": [],

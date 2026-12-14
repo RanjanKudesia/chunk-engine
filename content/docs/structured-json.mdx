@@ -28,8 +28,10 @@ The three SDKs return **byte-identical** JSON for the same file. Sources are
 the same as for `get_markdown`: a path, bytes, or a file-like object.
 
 <Callout type="info" title="Supported formats">
-  Word (`.docx`, `.docm`, `.dotx`, `.dotm`), `.pdf`, and PowerPoint (`.pptx`,
-  `.potx`, `.potm`, `.ppsx`, `.ppsm`) today. Every other format raises
+  Word (`.docx`, `.docm`, `.dotx`, `.dotm`), `.pdf`, PowerPoint (`.pptx`,
+  `.potx`, `.potm`, `.ppsx`, `.ppsm`), spreadsheets (`.xlsx`, `.xls`, `.xlsm`,
+  `.xlsb`, `.ods`, `.xltx`, `.xltm`) and delimited text (`.csv`, `.tsv`)
+  today. Every other format raises
   `ValueError` (Python) / rejects with `kind: "unsupported"` (JavaScript) /
   returns `ChunkError::Unsupported` (Rust). It never falls back to wrapping the
   markdown in JSON — that would lose exactly the structure this output exists
@@ -57,7 +59,7 @@ the same as for `get_markdown`: a path, bytes, or a file-like object.
 | `metadata` | yes (may be `{}`) | The file's own properties. |
 | `pagination` | only when the file has page information | Where `location.page` comes from — see [Pages](#pages). |
 | `blocks` | yes | The body, in reading order. |
-| `annotations` | only when there are any | Comments, footnotes, endnotes, headers, footers; for a presentation, one record per slide. |
+| `annotations` | only when there are any | Comments, footnotes, endnotes, headers, footers; for a presentation, one record per slide; for a workbook, one record per sheet. |
 
 **Absent means unknown, never guessed.** A field the source does not carry is
 omitted — never `null`, never a default. Booleans such as `bold` appear only
@@ -79,7 +81,7 @@ They are not guaranteed to be contiguous.
 | `heading` | `level` (1–9), `text`, `spans`, `numbering` — the heading's own number when it is numbered (e.g. `"2."`) |
 | `paragraph` | `text`, `spans` |
 | `list` | `ordered`, `items` — each item has `level`, `text`, `marker`, `spans` and its own `id` |
-| `table` | `rows` → `cells` → `text`, `spans`, `colspan`, `rowspan`, `blocks` (nested tables, images) |
+| `table` | `rows` → `cells` → `text`, `type`, `spans`, `colspan`, `rowspan`, `blocks` (nested tables, images) |
 | `image` | `alt`, `name` |
 | `drawing` | `alt`, `blocks` — a drawing with no picture behind it: a chart, a shape, SmartArt. `blocks` holds what it contains as content: a chart's data table, SmartArt's text. |
 | `text_box` | `blocks` — content in a text box, kept together |
@@ -91,7 +93,7 @@ Any block may also carry:
 | --- | --- |
 | `heading_path` | Ids of the headings the block sits under, outermost first — its place in the outline. A heading's path holds its ancestors, not itself. Absent before the first heading. |
 | `style` | The source's style name (`"heading 1"`, `"List Number"`). |
-| `location` | `page` (see [Pages](#pages)), and `section` when the document has more than one section. In a presentation: `slide`, and `shape` on text — the text box it came from, counted from 1 in the slide's drawing order, so blocks with the same `slide` and `shape` share one box. |
+| `location` | `page` (see [Pages](#pages)), and `section` when the document has more than one section. In a presentation: `slide`, and `shape` on text — the text box it came from, counted from 1 in the slide's drawing order, so blocks with the same `slide` and `shape` share one box. In a workbook: `sheet`, and on a sheet's table `range` — the cells it covers, A1-style (`"B5:K200"`). |
 | `bookmarks` | Bookmark names anchored in the block. |
 | `comments`, `footnotes`, `endnotes` | Ids into `annotations`. |
 | `control` | A content control wrapping the block: `kind`, `tag`, `label`, and `placeholder: true` when the text is still the control's prompt rather than data. |
@@ -270,6 +272,7 @@ thread closed in Word.
 | `comments` | `id`, `author`, `initials`, `date`, `text`, `blocks`, `parent`, `resolved` |
 | `footnotes`, `endnotes` | `id`, `text`, `block` (the block that references it) |
 | `headers`, `footers` | `kind` (`default` / `first` / `even`), `section`, `text`, and `unused: true` when the document's own settings mean it is never displayed |
+| `sheets` | One per worksheet, in order, empty and unreadable ones included: `name`, `error` (why the sheet could not be read), `tables` (named tables: `name`, `range`, `columns`), `named_ranges` (ODS: `name`, `range`), `print_areas` |
 | `slides` | One per slide, in order, empty slides included: `number`, `title`, `hidden: true` when the slide is hidden from the slide show (its content is still in `blocks`), `section`, `notes` (speaker notes, one line per paragraph) |
 
 A presentation's slide facts live in `slides`, not in the body. This is
@@ -303,7 +306,10 @@ The file's properties, as its authoring application recorded them:
 | `stats` | counts the application saved — `pages`, `words`, `characters`, … These are the authoring tool's figures, reported as-is, not recomputed. |
 | `custom` | the document's custom properties, typed as stored |
 
-A PowerPoint file's come from the same package properties as a Word file's.
+A PowerPoint file's, and an Excel workbook's (`.xlsx`, `.xlsm`, `.xlsb`,
+`.xltx`, `.xltm`), come from the same package properties as a Word file's.
+`.xls` and `.ods` properties are not read yet. A CSV/TSV file has none; its
+detected delimiter is `custom.delimiter`.
 
 For a PDF these come from the document information dictionary (`/Info`):
 `Title`, `Author`, `Subject`, `Keywords`, `Creator` → `application`,
@@ -358,6 +364,46 @@ lacks. `language` is the document's `/Lang`.
 - **Not reported:** slide layouts and masters (their placeholder prompts),
   comments, animations, and embedded objects. A presentation has no
   `pagination`: slides are not pages.
+
+**Spreadsheets**
+
+- **A sheet is one `table` block**: the whole grid calamine reads, from its
+  first used cell to its last (`location.range`). Pictures on the sheet follow
+  it as `image` blocks. A sheet with no cells has no block, but it still has
+  its record in `annotations.sheets`. This is `derived_named_region.ods` in
+  full, minus `metadata`:
+
+  ```json
+  {
+    "blocks": [
+      { "type": "table", "id": 0, "location": { "sheet": "Sheet1", "range": "A1:C4" }, "rows": [
+        { "cells": [{ "text": "Region" }, { "text": "Quarter" }, { "text": "Revenue" }], "header": true },
+        { "cells": [{ "text": "North" }, { "text": "Q1" }, { "text": "125000", "type": "number" }] },
+        { "cells": [{ "text": "South" }, { "text": "Q1" }, { "text": "98000", "type": "number" }] },
+        { "cells": [{ "text": "East" }, { "text": "Q1" }, { "text": "143500", "type": "number" }] }
+      ] }
+    ],
+    "annotations": { "sheets": [{ "name": "Sheet1", "named_ranges": [{ "name": "SALES", "range": "A1:C4" }] }] }
+  }
+  ```
+- **`text` is what the chunks show**: numbers at Excel's 15 significant
+  digits, dates as `YYYY-MM-DD HH:MM:SS`, errors as `#REF!`, booleans as
+  `true` / `false`. A cell's `type` says which of these it is. It is omitted
+  on text and on an empty cell, so `"type": "string"` appears only on a cell
+  that holds an empty string, which is not the same as an empty cell.
+- **Rows end at their last used cell**: trailing empty cells are left out, and
+  `location.range` gives the full width.
+- **`header: true`** marks the row the engine takes as the header: the first
+  non-empty row, when it is all text or a number followed by text. This is
+  inferred, as PDF headings are.
+- **Merged cells** are not reported: each cell is reported as the file stores
+  it.
+
+**CSV / TSV**
+
+- **One `table` block of the records as parsed**: rows keep their own length,
+  and empty rows are kept. The first row has `header: true` when the engine
+  judges it to be a header. Cells carry text only.
 
 **Word**
 

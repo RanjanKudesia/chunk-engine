@@ -104,6 +104,12 @@ function Pill({ block, label }: { block: Block; label: string }) {
           {path.join(" › ")}
         </span>
       ) : null}
+      {block.location?.sheet ? (
+        <span className="font-mono text-[10px] text-muted-foreground/70" title="Sheet and range">
+          {block.location.sheet}
+          {block.location.range ? `!${block.location.range}` : ""}
+        </span>
+      ) : null}
       {block.location?.slide ? (
         <span className="font-mono text-[10px] text-muted-foreground/70" title="Slide">
           s{block.location.slide}

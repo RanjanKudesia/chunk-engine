@@ -71,8 +71,35 @@ function Annotations({ doc }: { doc: StructuredDocument }) {
     ...(a.footers ?? []).map((h) => ({ ...h, where: "footer" })),
   ];
   const slides = a.slides ?? [];
+  const sheets = a.sheets ?? [];
   return (
     <>
+      {sheets.length ? (
+        <>
+          <Heading>sheets · {sheets.length}</Heading>
+          <ul className="space-y-1 text-sm text-foreground/90">
+            {sheets.map((sh, i) => (
+              <li key={i} className={cn(sh.error && "opacity-50")}>
+                <span className="mr-2 font-mono text-[10px] text-muted-foreground">sheet {i + 1}</span>
+                {sh.name}
+                {sh.error ? <span className="block pl-4 text-xs text-muted-foreground">not readable: {sh.error}</span> : null}
+                {(sh.tables ?? []).map((t) => (
+                  <span key={t.name} className="block pl-4 text-xs text-muted-foreground">
+                    table {t.name} · {t.range}
+                    {t.columns?.length ? ` · ${t.columns.join(", ")}` : ""}
+                  </span>
+                ))}
+                {(sh.named_ranges ?? []).map((r) => (
+                  <span key={r.name} className="block pl-4 text-xs text-muted-foreground">
+                    named range {r.name} · {r.range}
+                  </span>
+                ))}
+                {sh.print_areas?.length ? <span className="block pl-4 text-xs text-muted-foreground">print area {sh.print_areas.join(", ")}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       {slides.length ? (
         <>
           <Heading>slides · {slides.length}</Heading>

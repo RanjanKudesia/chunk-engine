@@ -47,8 +47,9 @@ output blocks per family — see the
 ## Structured JSON
 
 `get_json` / `getJson` returns the [structured document](/docs/structured-json)
-for **Word (`.docx`, `.docm`, `.dotx`, `.dotm`), `.pdf` and PowerPoint (`.pptx`,
-`.potx`, `.potm`, `.ppsx`, `.ppsm`)**. Other formats are rejected as
+for **Word (`.docx`, `.docm`, `.dotx`, `.dotm`), `.pdf`, PowerPoint (`.pptx`,
+`.potx`, `.potm`, `.ppsx`, `.ppsm`), spreadsheets (`.xlsx`, `.xls`, `.xlsm`,
+`.xlsb`, `.ods`, `.xltx`, `.xltm`) and `.csv` / `.tsv`**. Other formats are rejected as
 unsupported rather than converted from their markdown; each will be added as
 it gets a builder that reads its native structure.
 
