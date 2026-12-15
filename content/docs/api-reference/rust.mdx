@@ -1,6 +1,6 @@
 ---
 title: Rust — rs-chunks
-description: The crate's public surface — eight dispatch functions, the core types, and the per-format facade that exposes everything the dispatch layer cannot.
+description: The crate's public surface — ten dispatch functions, the core types, and the per-format facade that exposes everything the dispatch layer cannot.
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
@@ -18,10 +18,11 @@ It is the engine itself: py-chunks and js-chunks are bindings over this code.
 ```rust
 pub use chunk::{Chunk, ChunksWithImages, ExtractedImage, ExtractedImages, MarkdownWithImages};
 pub use dispatch::{
-    get_chunks, get_chunks_from_bytes, get_chunks_with_images_from_bytes, get_json,
+    chunk_document, get_chunks, get_chunks_from_bytes, get_chunks_with_images_from_bytes, get_json,
     get_json_from_bytes, get_markdown, get_markdown_from_bytes,
-    get_markdown_with_images_from_bytes, JSON_FORMATS,
+    get_markdown_with_images_from_bytes, render_markdown, JSON_FORMATS,
 };
+pub use document::Document;
 pub use error::{ChunkError, Result};
 pub use options::{ChunkMode, ChunkOptions};
 ```
@@ -29,9 +30,10 @@ pub use options::{ChunkMode, ChunkOptions};
 Plus the public modules `chunk`, `dispatch`, `document`, `error`, `formats`,
 `options`. `document` holds the typed structure behind `get_json`.
 
-## The eight dispatch functions
+## The ten dispatch functions
 
-Every one of them routes on the file extension and runs the parse behind a
+Every one of them routes on the extension (the last two on the document's
+`format`) and runs the parse behind a
 panic boundary — a panic anywhere in the engine or a third-party parser comes
 back as `Err(ChunkError::Parse(..))` rather than unwinding into your code.
 
@@ -77,7 +79,24 @@ pub fn get_markdown_with_images_from_bytes(
 pub fn get_json(file_path: &str) -> Result<String>;
 
 pub fn get_json_from_bytes(data: &[u8], filename: &str) -> Result<String>;
+
+pub fn chunk_document(
+    json: &str,
+    mode: &str,
+    window_size: usize,
+    overlap: usize,
+    sentences_per_chunk: usize,
+    paragraphs_per_page: usize,
+) -> Result<Vec<Chunk>>;
+
+pub fn render_markdown(json: &str) -> Result<String>;
 ```
+
+`chunk_document` and `render_markdown` take a structured document — `get_json`
+output, edited or not — and return what `get_chunks` / `get_markdown` return
+for the file it came from. A string that is not a `chunk-engine/document@1`
+document is `ChunkError::Parse`. See
+[Chunk it yourself](/docs/structured-json#chunk-it-yourself).
 
 `get_json` returns the [structured document](/docs/structured-json) as compact
 JSON. It covers the extensions in `JSON_FORMATS` (`docx`, `docm`, `dotx`,

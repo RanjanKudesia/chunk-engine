@@ -4,6 +4,7 @@ import * as React from "react";
 
 import { CopyButton } from "@/components/copy-button";
 import { BlockList, HeadingTitles, MetaToggle } from "@/components/playground/json-blocks";
+import { JsonRechunk } from "@/components/playground/json-rechunk";
 import type { Comment, StructuredDocument } from "@/lib/playground/document-types";
 import { cn } from "@/lib/utils";
 
@@ -185,7 +186,7 @@ function Annotations({ doc }: { doc: StructuredDocument }) {
 /** getJson output: a structure view (what the blocks mean) and the raw JSON
  * (exactly what the SDKs return, pretty-printed). */
 export function JsonView({ json, doc }: { json: string; doc: StructuredDocument | null }) {
-  const [view, setView] = React.useState<"structure" | "raw">("structure");
+  const [view, setView] = React.useState<"structure" | "raw" | "edit">("structure");
   const pretty = React.useMemo(() => (doc ? JSON.stringify(doc, null, 2) : json), [doc, json]);
   const titles = React.useMemo(() => {
     const m = new Map<number, string>();
@@ -197,7 +198,7 @@ export function JsonView({ json, doc }: { json: string; doc: StructuredDocument 
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="inline-flex rounded-lg border border-border bg-surface-2 p-0.5">
-          {(["structure", "raw"] as const).map((v) => (
+          {(["structure", "raw", "edit"] as const).map((v) => (
             <button
               key={v}
               type="button"
@@ -207,7 +208,7 @@ export function JsonView({ json, doc }: { json: string; doc: StructuredDocument 
                 view === v ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
               )}
             >
-              {v === "raw" ? "raw JSON" : v}
+              {v === "raw" ? "raw JSON" : v === "edit" ? "edit & chunk" : v}
             </button>
           ))}
         </div>
@@ -218,7 +219,9 @@ export function JsonView({ json, doc }: { json: string; doc: StructuredDocument 
         <CopyButton value={pretty} label="Copy JSON" className="ml-auto" />
       </div>
 
-      {view === "raw" || !doc ? (
+      {view === "edit" && doc ? (
+        <JsonRechunk pretty={pretty} />
+      ) : view === "raw" || !doc ? (
         <pre className="overflow-auto whitespace-pre font-mono text-[11px] leading-relaxed text-foreground/90">
           {pretty}
         </pre>

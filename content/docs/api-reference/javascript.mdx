@@ -55,9 +55,34 @@ function getJson(
 
 The [structured document](/docs/structured-json), fully typed —
 `StructuredDocument`, `Block`, `Cell`, `Span`, `Comment` and the rest are
-exported, and `Block` is a union discriminated on `type`. DOCX family only;
-any other extension rejects with `ChunkError` `kind: "unsupported"`, an
-unparseable file with `kind: "parse"`.
+exported, and `Block` is a union discriminated on `type`. Every format
+`getChunks` reads; any other extension rejects with `ChunkError`
+`kind: "unsupported"`, an unparseable file with `kind: "parse"`.
+
+### chunkDocument
+
+```ts
+function chunkDocument(
+  doc: StructuredDocument | string,
+  opts?: Omit<ChunkOptions, "filename" | "listImages">,
+): Promise<Chunk[]>;
+```
+
+Chunks a structured document — `getJson`'s object, or its JSON text — with
+the modes and options of `getChunks`. For an unedited document the chunks are
+the ones `getChunks` returns for the file; edit the blocks first and the
+chunks follow the edit. A document that is not `chunk-engine/document@1`
+rejects with `kind: "parse"`. See
+[Chunk it yourself](/docs/structured-json#chunk-it-yourself).
+
+### renderMarkdown
+
+```ts
+function renderMarkdown(doc: StructuredDocument | string): Promise<string>;
+```
+
+The document's Markdown — for an unedited one, what `getMarkdown` returns for
+the file.
 
 ### streamChunks
 

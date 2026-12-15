@@ -16,13 +16,15 @@ metadata, so it cannot drift from what pip installed.
 
 ## What the package exports
 
-`py_chunks.__all__` contains **56 names**, in five groups:
+`py_chunks.__all__` contains **58 names**, in six groups:
 
 | Group | Count | Names |
 | --- | --- | --- |
 | Package metadata | 1 | `__version__` |
+| Token fitting | 2 | `fit_tokens`, `coerce_counter` |
 | Result types | 2 | `ChunksResult`, `MarkdownResult` |
 | Source-agnostic entry points | 14 | `get_chunks`, `get_markdown`, `get_json`, `stream_chunks`, and the `_from_path` / `_from_bytes` / `_from_fileobj` / `_from_upload` / `_from_s3_presigned_url` families |
+| Structured document | 2 | `chunk_document`, `render_markdown` |
 | Per-format chunkers | 36 | 18 `chunk_*` / `stream_chunk_*` pairs |
 
 ## Source-agnostic entry points
@@ -77,9 +79,39 @@ def get_json(source, *, filename: str | None = None) -> dict[str, Any]
 
 The [structured document](/docs/structured-json): typed blocks, table cells
 with their spans, formatting, list markers, comments, notes, headers, footers
-and properties. Accepts a path, bytes or a file-like object. DOCX family only
-(`.docx`, `.docm`, `.dotx`, `.dotm`); any other extension raises `ValueError`,
-and a file that cannot be parsed raises `RuntimeError`.
+and properties. Accepts a path, bytes or a file-like object, for every format
+`get_chunks` reads; any other extension raises `ValueError`, and a file that
+cannot be parsed raises `RuntimeError`.
+
+### chunk_document
+
+```python
+def chunk_document(
+    doc: dict | str,
+    *,
+    mode: str = "default",
+    window_size: int = 3,
+    overlap: int = 1,
+    sentences_per_chunk: int = 3,
+    paragraphs_per_page: int = 15,
+) -> list[dict]
+```
+
+Chunks a structured document — `get_json`'s dict, or its JSON text — with
+the modes and parameters of `get_chunks`. For an unedited document the chunks
+are the ones `get_chunks` returns for the file; edit the blocks first and the
+chunks follow the edit. A value that is not a dict or a string raises
+`TypeError`; a document that is not `chunk-engine/document@1` raises
+`RuntimeError`. See [Chunk it yourself](/docs/structured-json#chunk-it-yourself).
+
+### render_markdown
+
+```python
+def render_markdown(doc: dict | str) -> str
+```
+
+The document's Markdown — for an unedited one, what `get_markdown` returns for
+the file.
 
 ### stream_chunks
 

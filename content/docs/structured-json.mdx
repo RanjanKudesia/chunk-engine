@@ -335,6 +335,55 @@ wins unless `/Info` was saved later than the XMP stream's date stamp, as
 ISO 32000-1 §14.3.2 specifies; the other source fills whatever the winner
 lacks. `language` is the document's `/Lang`.
 
+## Chunk it yourself
+
+`chunk_document` / `chunkDocument` chunk a document with the same modes and
+parameters as `get_chunks`, and `render_markdown` / `renderMarkdown` give its
+Markdown. For an unedited document both equal what the file gives. Edit the
+blocks first and the output follows the edit: drop a section, reorder
+blocks, rewrite a paragraph.
+
+```python
+from py_chunks import get_json, chunk_document, get_chunks
+
+doc = get_json("form_template.docx")
+assert chunk_document(doc, mode="section") == get_chunks("form_template.docx", mode="section")
+
+# Drop a section: its heading and every block under it.
+drop = {b["id"] for b in doc["blocks"] if b["type"] == "heading" and b["text"].startswith("Section 4")}
+doc["blocks"] = [b for b in doc["blocks"] if b["id"] not in drop and not drop & set(b.get("heading_path", []))]
+
+chunks = chunk_document(doc, mode="section")   # 5 chunks before, 4 now
+```
+
+Or skip the engine's modes and group blocks yourself. `heading_path` says
+which section a block belongs to, and `location` says where it sits (page,
+slide, sheet, chapter):
+
+```python
+def text(b):
+    if b["type"] == "table":
+        return "\n".join(" | ".join(c["text"] for c in r["cells"]) for r in b["rows"])
+    if b["type"] == "list":
+        return "\n".join(i["text"] for i in b["items"])
+    return b.get("text", "")
+
+# One chunk per heading: the heading and every block under it.
+groups = {}
+for b in doc["blocks"]:
+    owner = b["id"] if b["type"] == "heading" else (b.get("heading_path") or [None])[-1]
+    groups.setdefault(owner, []).append(text(b))
+chunks = ["\n\n".join(parts) for parts in groups.values()]
+```
+
+Two rules when editing:
+
+- **Remove `source` from a block you change.** In Markdown, plain text and
+  the formats read through Markdown, `source` is the block as written, and it
+  is what gets chunked. A block without one is rendered from its fields.
+- **Keep the document's `format`.** It selects which engine chunks the
+  document, so a Word document stays `"docx"`.
+
 ## What to know
 
 **PDF**

@@ -37,6 +37,8 @@ interface WasmModule {
   getMarkdown: (...a: unknown[]) => string;
   getMarkdownWithImages: (...a: unknown[]) => { markdown: string; images?: unknown[] };
   getJson: (...a: unknown[]) => string;
+  chunkDocument: (...a: unknown[]) => unknown;
+  renderMarkdown: (...a: unknown[]) => string;
 }
 
 let _mod: WasmModule | null = null;
@@ -141,9 +143,22 @@ export async function markdownWithImages(
 }
 
 /** The structured document (`chunk-engine/document@1`) as the engine's exact
- * JSON string — byte-identical to py-chunks / rs-chunks. Word family and PDF;
- * any other extension throws the engine's "unsupported" error. */
+ * JSON string — byte-identical to py-chunks / rs-chunks. Every format the
+ * engine reads; any other extension throws the engine's "unsupported" error. */
 export async function json(data: Uint8Array, filename: string): Promise<string> {
   const wasm = await load();
   return wasm.getJson(data, filename);
+}
+
+/** Chunks for a structured document (edited or not), `chunkDocument`. */
+export async function chunkDocument(json: string, o: ChunkOpts): Promise<PlaygroundChunk[]> {
+  const wasm = await load();
+  const raw = wasm.chunkDocument(json, o.mode, o.windowSize, o.overlap, o.sentencesPerChunk, o.paragraphsPerPage) as RawChunk[] | null;
+  return (raw ?? []).map(mapChunk);
+}
+
+/** Markdown for a structured document, `renderMarkdown`. */
+export async function renderMarkdown(json: string): Promise<string> {
+  const wasm = await load();
+  return wasm.renderMarkdown(json);
 }
