@@ -131,6 +131,11 @@
         "message": {
           "type": "integer",
           "minimum": 0
+        },
+        "record": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The record of a JSON / JSON Lines file the block came from, from 0."
         }
       },
       "required": [],
@@ -1345,6 +1350,44 @@
       ],
       "additionalProperties": false
     },
+    "message": {
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Its number in the mailbox, as the markdown's Message N heading."
+        },
+        "subject": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "message_id": {
+          "type": "string"
+        },
+        "in_reply_to": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "number"
+      ],
+      "additionalProperties": false
+    },
     "annotations": {
       "type": "object",
       "properties": {
@@ -1398,6 +1441,13 @@
             "$ref": "#/definitions/chapter"
           },
           "description": "One record per chapter, in reading order, empty ones included."
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/message"
+          },
+          "description": "One record per message of a mailbox, in file order."
         }
       },
       "required": [],

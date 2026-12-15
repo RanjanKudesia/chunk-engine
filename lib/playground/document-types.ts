@@ -30,6 +30,8 @@ export interface Location {
   slide?: number;
   /** The chapter (an EPUB spine document), from 1 in reading order. */
   chapter?: number;
+  /** The record of a JSON / JSON Lines file the block came from, from 0. */
+  record?: number;
   /** The shape on the slide the text came from, from 1 in drawing order. */
   shape?: number;
   sheet?: string;
@@ -170,6 +172,20 @@ export interface Annotations {
   sheets?: SheetRecord[];
   /** One per chapter, in reading order, empty ones included. */
   chapters?: ChapterRecord[];
+  /** One per message of a mailbox, in file order. */
+  messages?: MessageRecord[];
+}
+
+/** One message of a mailbox (`.mbox`). */
+export interface MessageRecord {
+  /** Its number in the mailbox, as the markdown's `Message N` heading. */
+  number: number;
+  subject?: string;
+  from?: string;
+  date?: string;
+  message_id?: string;
+  in_reply_to?: string[];
+  references?: string[];
 }
 
 /** One content document of a book (an EPUB spine item). */

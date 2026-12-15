@@ -50,7 +50,9 @@ output blocks per family — see the
 for **Word (`.docx`, `.docm`, `.dotx`, `.dotm`), `.pdf`, PowerPoint (`.pptx`,
 `.potx`, `.potm`, `.ppsx`, `.ppsm`), spreadsheets (`.xlsx`, `.xls`, `.xlsm`,
 `.xlsb`, `.ods`, `.xltx`, `.xltm`), `.csv` / `.tsv`, `.html` / `.htm`,
-`.epub`, `.md` and `.txt`**. Other formats are rejected as
+`.epub`, `.md`, `.txt`, `.eml` / `.mbox` / `.msg`, `.odt` / `.odp`, `.rtf`,
+`.ipynb` and `.json` / `.jsonl` / `.ndjson`** — every format but the legacy
+binary `.doc` and `.ppt`. Other formats are rejected as
 unsupported rather than converted from their markdown; each will be added as
 it gets a builder that reads its native structure.
 

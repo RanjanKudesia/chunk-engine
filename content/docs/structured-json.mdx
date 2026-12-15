@@ -31,8 +31,10 @@ the same as for `get_markdown`: a path, bytes, or a file-like object.
   Word (`.docx`, `.docm`, `.dotx`, `.dotm`), `.pdf`, PowerPoint (`.pptx`,
   `.potx`, `.potm`, `.ppsx`, `.ppsm`), spreadsheets (`.xlsx`, `.xls`, `.xlsm`,
   `.xlsb`, `.ods`, `.xltx`, `.xltm`), delimited text (`.csv`, `.tsv`), HTML
-  (`.html`, `.htm`), `.epub`, Markdown (`.md`) and plain text (`.txt`) today.
-  Every other format raises
+  (`.html`, `.htm`), `.epub`, Markdown (`.md`), plain text (`.txt`), email
+  (`.eml`, `.mbox`, `.msg`), OpenDocument (`.odt`, `.odp`), `.rtf`, `.ipynb`
+  and JSON (`.json`, `.jsonl`, `.ndjson`) today — every format but the legacy
+  binary `.doc` and `.ppt`. Every other format raises
   `ValueError` (Python) / rejects with `kind: "unsupported"` (JavaScript) /
   returns `ChunkError::Unsupported` (Rust). It never falls back to wrapping the
   markdown in JSON — that would lose exactly the structure this output exists
@@ -94,11 +96,11 @@ Any block may also carry:
 | --- | --- |
 | `heading_path` | Ids of the headings the block sits under, outermost first — its place in the outline. A heading's path holds its ancestors, not itself. Absent before the first heading. |
 | `style` | The source's style name (`"heading 1"`, `"List Number"`). |
-| `location` | `page` (see [Pages](#pages)), and `section` when the document has more than one section. In a presentation: `slide`, and `shape` on text — the text box it came from, counted from 1 in the slide's drawing order, so blocks with the same `slide` and `shape` share one box. In a workbook: `sheet`, and on a sheet's table `range` — the cells it covers, A1-style (`"B5:K200"`). In a book: `chapter`, the spine document it came from, counted from 1. |
+| `location` | `page` (see [Pages](#pages)), and `section` when the document has more than one section. In a presentation: `slide`, and `shape` on text — the text box it came from, counted from 1 in the slide's drawing order, so blocks with the same `slide` and `shape` share one box. In a workbook: `sheet`, and on a sheet's table `range` — the cells it covers, A1-style (`"B5:K200"`). In a book: `chapter`, the spine document it came from, counted from 1. In a JSON / JSON Lines file: `record`, the record it was rendered from, counted from 0. |
 | `bookmarks` | Bookmark names anchored in the block. |
 | `comments`, `footnotes`, `endnotes` | Ids into `annotations`. |
 | `control` | A content control wrapping the block: `kind`, `tag`, `label`, and `placeholder: true` when the text is still the control's prompt rather than data. |
-| `source` | Markdown and plain text only: the block as written, from where it starts to where the next block starts. Joined in order, the sources are the file's body. `chunk_document` / `render_markdown` read it in place of the block's other fields, so remove it after editing a block. |
+| `source` | Markdown, plain text and the formats in "Email, OpenDocument, RTF, notebooks and JSON" below: the block as written, from where it starts to where the next block starts. Joined in order, the sources are the file's body. `chunk_document` / `render_markdown` read it in place of the block's other fields, so remove it after editing a block. |
 | `paragraph` | On a picture, drawing or break that shares a source paragraph with an earlier block (its text, or another picture): that block's id. Absent when the block has a paragraph of its own. |
 
 ### Tables: one cell per cell
@@ -275,6 +277,7 @@ thread closed in Word.
 | `footnotes`, `endnotes` | `id`, `text`, `block` (the block that references it) |
 | `headers`, `footers` | `kind` (`default` / `first` / `even`), `section`, `text`, and `unused: true` when the document's own settings mean it is never displayed |
 | `sheets` | One per worksheet, in order, empty and unreadable ones included: `name`, `error` (why the sheet could not be read), `tables` (named tables: `name`, `range`, `columns`), `named_ranges` (ODS: `name`, `range`), `print_areas` |
+| `messages` | One per message of a mailbox (`.mbox`), in file order: `number` (as the markdown's `Message N`), `subject`, `from`, `date`, `message_id`, `in_reply_to`, `references` |
 | `chapters` | One per chapter (EPUB spine document), in reading order, empty ones included: `number`, `href` (its path in the package), `navigation: true` for the book's own table of contents |
 | `slides` | One per slide, in order, empty slides included: `number`, `title`, `hidden: true` when the slide is hidden from the slide show (its content is still in `blocks`), `section`, `notes` (speaker notes, one line per paragraph) |
 
@@ -440,6 +443,21 @@ lacks. `language` is the document's `/Lang`.
   kept.
 - **Markdown front matter** (`---` … `---`) is not body. Its `title`,
   `author`, `description` and `tags` / `keywords` lines fill `metadata`.
+
+**Email, OpenDocument, RTF, notebooks and JSON**
+
+- **These formats are read into Markdown first**, and they are chunked from
+  that Markdown. The blocks are that Markdown's blocks, built as for `.md`,
+  `source` included, so chunks and markdown from the JSON equal the file's.
+- **`metadata.custom` is the format's `document_metadata`**, exactly as each
+  chunk reports it: a message's headers, an ODF file's properties, a
+  notebook's kernel, a JSON file's record count. Where those keys mean a
+  common property (`title` / `subject`, `author` / `creator` / `from`,
+  `language`, `created` / `date`, `modified`), it is also typed.
+- **JSON / JSON Lines**: each block's `location.record` is the record it was
+  rendered from. That is what a chunk's `record_range` is computed from.
+- **`.mbox`**: `annotations.messages` holds each message's headers. Each
+  chunk's `message_*` metadata comes from there.
 
 **Word**
 
