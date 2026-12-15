@@ -75,6 +75,13 @@ export interface BlockCommon {
   /** Id of an earlier block from the same source paragraph: a picture or a
    * break sharing a paragraph with text (or another picture). Word only. */
   paragraph?: number;
+  /**
+   * The block as written in a Markdown or plain-text file, from where it
+   * starts to where the next block starts; joined in order, the sources are
+   * the body. Read in place of the other fields by `chunkDocument` /
+   * `renderMarkdown`, so delete it after editing the block.
+   */
+  source?: string;
 }
 
 export interface Cell {

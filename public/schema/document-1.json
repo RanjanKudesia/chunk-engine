@@ -332,6 +332,10 @@
           "type": "integer",
           "minimum": 0,
           "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+        },
+        "source": {
+          "type": "string",
+          "description": "The block as written in a Markdown or plain-text file, from where it starts to where the next block starts; joined in order the sources are the body. Read in place of the block's other fields by chunk_document and render_markdown, so remove it after editing the block."
         }
       },
       "required": [
@@ -402,6 +406,10 @@
               "type": "integer",
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+            },
+            "source": {
+              "type": "string",
+              "description": "The block as written in a Markdown or plain-text file, from where it starts to where the next block starts; joined in order the sources are the body. Read in place of the block's other fields by chunk_document and render_markdown, so remove it after editing the block."
             },
             "level": {
               "type": "integer",
@@ -488,6 +496,10 @@
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
             },
+            "source": {
+              "type": "string",
+              "description": "The block as written in a Markdown or plain-text file, from where it starts to where the next block starts; joined in order the sources are the body. Read in place of the block's other fields by chunk_document and render_markdown, so remove it after editing the block."
+            },
             "text": {
               "type": "string"
             },
@@ -564,6 +576,10 @@
               "type": "integer",
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+            },
+            "source": {
+              "type": "string",
+              "description": "The block as written in a Markdown or plain-text file, from where it starts to where the next block starts; joined in order the sources are the body. Read in place of the block's other fields by chunk_document and render_markdown, so remove it after editing the block."
             },
             "ordered": {
               "type": "boolean"
@@ -643,6 +659,10 @@
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
             },
+            "source": {
+              "type": "string",
+              "description": "The block as written in a Markdown or plain-text file, from where it starts to where the next block starts; joined in order the sources are the body. Read in place of the block's other fields by chunk_document and render_markdown, so remove it after editing the block."
+            },
             "rows": {
               "type": "array",
               "items": {
@@ -717,6 +737,10 @@
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
             },
+            "source": {
+              "type": "string",
+              "description": "The block as written in a Markdown or plain-text file, from where it starts to where the next block starts; joined in order the sources are the body. Read in place of the block's other fields by chunk_document and render_markdown, so remove it after editing the block."
+            },
             "alt": {
               "type": "string"
             },
@@ -790,6 +814,10 @@
               "type": "integer",
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+            },
+            "source": {
+              "type": "string",
+              "description": "The block as written in a Markdown or plain-text file, from where it starts to where the next block starts; joined in order the sources are the body. Read in place of the block's other fields by chunk_document and render_markdown, so remove it after editing the block."
             },
             "alt": {
               "type": "string"
@@ -869,6 +897,10 @@
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
             },
+            "source": {
+              "type": "string",
+              "description": "The block as written in a Markdown or plain-text file, from where it starts to where the next block starts; joined in order the sources are the body. Read in place of the block's other fields by chunk_document and render_markdown, so remove it after editing the block."
+            },
             "language": {
               "type": "string"
             },
@@ -942,6 +974,10 @@
               "type": "integer",
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+            },
+            "source": {
+              "type": "string",
+              "description": "The block as written in a Markdown or plain-text file, from where it starts to where the next block starts; joined in order the sources are the body. Read in place of the block's other fields by chunk_document and render_markdown, so remove it after editing the block."
             },
             "blocks": {
               "type": "array",
@@ -1017,6 +1053,10 @@
               "type": "integer",
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+            },
+            "source": {
+              "type": "string",
+              "description": "The block as written in a Markdown or plain-text file, from where it starts to where the next block starts; joined in order the sources are the body. Read in place of the block's other fields by chunk_document and render_markdown, so remove it after editing the block."
             }
           },
           "required": [
@@ -1084,6 +1124,10 @@
               "type": "integer",
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+            },
+            "source": {
+              "type": "string",
+              "description": "The block as written in a Markdown or plain-text file, from where it starts to where the next block starts; joined in order the sources are the body. Read in place of the block's other fields by chunk_document and render_markdown, so remove it after editing the block."
             }
           },
           "required": [

@@ -31,7 +31,8 @@ the same as for `get_markdown`: a path, bytes, or a file-like object.
   Word (`.docx`, `.docm`, `.dotx`, `.dotm`), `.pdf`, PowerPoint (`.pptx`,
   `.potx`, `.potm`, `.ppsx`, `.ppsm`), spreadsheets (`.xlsx`, `.xls`, `.xlsm`,
   `.xlsb`, `.ods`, `.xltx`, `.xltm`), delimited text (`.csv`, `.tsv`), HTML
-  (`.html`, `.htm`) and `.epub` today. Every other format raises
+  (`.html`, `.htm`), `.epub`, Markdown (`.md`) and plain text (`.txt`) today.
+  Every other format raises
   `ValueError` (Python) / rejects with `kind: "unsupported"` (JavaScript) /
   returns `ChunkError::Unsupported` (Rust). It never falls back to wrapping the
   markdown in JSON — that would lose exactly the structure this output exists
@@ -97,6 +98,7 @@ Any block may also carry:
 | `bookmarks` | Bookmark names anchored in the block. |
 | `comments`, `footnotes`, `endnotes` | Ids into `annotations`. |
 | `control` | A content control wrapping the block: `kind`, `tag`, `label`, and `placeholder: true` when the text is still the control's prompt rather than data. |
+| `source` | Markdown and plain text only: the block as written, from where it starts to where the next block starts. Joined in order, the sources are the file's body. `chunk_document` / `render_markdown` read it in place of the block's other fields, so remove it after editing a block. |
 | `paragraph` | On a picture, drawing or break that shares a source paragraph with an earlier block (its text, or another picture): that block's id. Absent when the block has a paragraph of its own. |
 
 ### Tables: one cell per cell
@@ -424,6 +426,20 @@ lacks. `language` is the document's `/Lang`.
 - **Images are not blocks yet**: `list_images` still finds them.
 - **An EPUB is its chapters in reading order**: each spine document's blocks
   carry `location.chapter`, and each chapter starts its own heading outline.
+
+**Markdown and plain text**
+
+- **Blocks are what the engine's reader finds**: ATX and setext headings,
+  paragraphs, fenced code, lists and pipe tables in Markdown; paragraphs
+  split on blank lines, setext and all-caps headings, lists, tables and
+  code in plain text. Fields are cleaned for reading: heading text without
+  `#`, list items without markers, inline markup stripped.
+- **`source` keeps the file exactly**: the blocks' sources joined are the
+  body, so chunks and markdown from the JSON equal the file's. A file that is
+  only whitespace has no blocks, so its markdown (that whitespace) is not
+  kept.
+- **Markdown front matter** (`---` … `---`) is not body. Its `title`,
+  `author`, `description` and `tags` / `keywords` lines fill `metadata`.
 
 **Word**
 
