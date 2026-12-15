@@ -23,7 +23,7 @@ per-language page.
 | Chunk + extracted images | `get_chunks(…, list_images=True)` → `ChunksResult` | `getChunks(…, { listImages: true })` → `ChunksWithImages` | `get_chunks_with_images_from_bytes(…)` (bytes only) |
 | Convert to Markdown | `get_markdown(source)` | `getMarkdown(source)` | `get_markdown(path)`, `get_markdown_from_bytes(bytes, filename)` |
 | Markdown + images | `get_markdown(…, list_images=True)` → `MarkdownResult` | `getMarkdown(…, { listImages: true })` → `MarkdownWithImages` | `get_markdown_with_images_from_bytes(…)` (bytes only) |
-| [Structured JSON](/docs/structured-json) (every format but `.doc` / `.ppt`) | `get_json(source)` → `dict` | `getJson(source)` → `StructuredDocument` | `get_json(path)`, `get_json_from_bytes(bytes, filename)` → JSON `String` |
+| [Structured JSON](/docs/structured-json) (every format) | `get_json(source)` → `dict` | `getJson(source)` → `StructuredDocument` | `get_json(path)`, `get_json_from_bytes(bytes, filename)` → JSON `String` |
 | Iterate chunks | `stream_chunks(source, …)` | `streamChunks(source, opts?)` | `formats::<fmt>::stream(path, …)` — per format |
 | One known format | `chunk_docx(path, …)` and 17 more pairs | — (route by `filename`) | `formats::docx::chunk(…)`, `chunk_with_options(…)` |
 | Host-parsed PDF Markdown | — | `chunkPdfMarkdown`, `chunkPdfMarkdownWithImages`, `normalizePdfMarkdown` | — |

@@ -33,8 +33,8 @@ the same as for `get_markdown`: a path, bytes, or a file-like object.
   `.xlsb`, `.ods`, `.xltx`, `.xltm`), delimited text (`.csv`, `.tsv`), HTML
   (`.html`, `.htm`), `.epub`, Markdown (`.md`), plain text (`.txt`), email
   (`.eml`, `.mbox`, `.msg`), OpenDocument (`.odt`, `.odp`), `.rtf`, `.ipynb`
-  and JSON (`.json`, `.jsonl`, `.ndjson`) today — every format but the legacy
-  binary `.doc` and `.ppt`. Every other format raises
+  JSON (`.json`, `.jsonl`, `.ndjson`) and the legacy binary `.doc` and
+  `.ppt` — every format the engine reads. Any other extension raises
   `ValueError` (Python) / rejects with `kind: "unsupported"` (JavaScript) /
   returns `ChunkError::Unsupported` (Rust). It never falls back to wrapping the
   markdown in JSON — that would lose exactly the structure this output exists
@@ -458,6 +458,22 @@ lacks. `language` is the document's `/Lang`.
   rendered from. That is what a chunk's `record_range` is computed from.
 - **`.mbox`**: `annotations.messages` holds each message's headers. Each
   chunk's `message_*` metadata comes from there.
+
+**Legacy `.doc` and `.ppt`**
+
+- **Blocks are the paragraphs the binary reader finds**: headings,
+  paragraphs, list items (grouped into lists, with their depth) and tables
+  (each row with its own cells). A `.doc` page break is a `page_break`
+  block.
+- **`.doc` blocks carry `location.page`** (hard page breaks only: Word does
+  not store its layout). **`.ppt` blocks carry `location.slide`**, and
+  `annotations.slides` has one record per live slide.
+- **A table's `source`** is the engine's pipe table for it, which is what
+  its chunks contain.
+- **`metadata.custom.source`** is the name the file was given, which every
+  `.doc` / `.ppt` chunk reports as `source`. From a path it is the path as
+  passed (Python, Rust) or its file name (JavaScript), as each SDK's
+  `get_chunks` reports it. Document properties are not read yet.
 
 **Word**
 
