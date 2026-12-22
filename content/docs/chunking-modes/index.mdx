@@ -126,7 +126,7 @@ Reachable only through the format-specific chunkers, not `get_chunks`:
 | Parameter | Default | Notes |
 | --- | --- | --- |
 | `rows_per_chunk` | `10` (`chunk_csv` / `ChunkOptions`) | Rows per `row` chunk. |
-| `max_chunk_chars` | `2000` | Cap for `table` / `sheet` / `page_aware` chunks (spreadsheets). |
+| `max_chunk_chars` | `2000` | Size `table` / `sheet` / `page_aware` chunks aim for (spreadsheets). Set above 6,000, it also raises the [limit on any chunk](/docs/output-schema#chunk-size). |
 | `include_headers` | `true` | Repeat the header row in each chunk. |
 | `sheet_names` | all | Restrict to specific worksheets. |
 | `skip_empty_rows` | `true` | Drop blank rows. |

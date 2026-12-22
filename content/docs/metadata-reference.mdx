@@ -320,7 +320,8 @@ TOC page rather than the content — a link list chunks as ordinary prose
 otherwise and pollutes retrieval.
 
 **IPYNB** — markdown cells become prose chunks; **code cells and their outputs
-become separate `code_block` chunks**, fenced and kept whole:
+become separate `code_block` chunks**, fenced, and split between lines when
+long:
 
 ```json
 // nbc_helloworld.ipynb, default → 2 chunks

@@ -87,6 +87,9 @@ The "page" the chunker builds differs by family:
 | Spreadsheets (XLSX family) | row | whole-sheet regions, capped at 2,000 chars → `content_type: "sheet_region"` |
 | CSV / TSV | row | `paragraphs_per_page` rows per chunk → `content_type: "row_group"` |
 
+A page longer than [6,000 characters](/docs/output-schema#chunk-size) comes out as
+several chunks that share its metadata.
+
 ## Parameters
 
 | Parameter | Default | Meaning |

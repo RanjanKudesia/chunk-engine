@@ -85,6 +85,14 @@ plainly:
 
 ## Chunk size
 
+**No chunk is longer than 6,000 characters**, in any format or mode and with any
+parameters. Text over that limit is cut at a blank line, else at the end of a
+line, else at the end of a sentence, else between words. Nothing is dropped,
+and each part of a Markdown table repeats its header rows. The one exception is
+a spreadsheet chunker you give a larger `max_chunk_chars`.
+
+Below the limit, each mode aims for its own size.
+
 In the **structural pipeline** — `default` / `structural` / `section`, which is
 what most formats run through — chunks target a maximum of **1,200 characters**,
 widening to **1,550** when a short trailing paragraph is merged in rather than
@@ -94,29 +102,19 @@ on, so **oversized structures are split, not kept whole** — a table larger tha
 the budget becomes a run of `table` chunks, an oversized list or code block a
 run of bounded `bullet_list` / `code_block` chunks.
 
-<Callout type="warn" title="The 1,200/1,550 figures are per-mode, not global">
-  Three modes bound their output differently, and reading 1,200 as a
-  library-wide guarantee will surprise you:
-
-  | mode | what bounds a chunk |
+<Callout type="info" title="What each mode aims for">
+  | mode | what shapes a chunk, up to 6,000 characters |
   |---|---|
   | `default` · `structural` · `section` | 1,200 chars, widening to 1,550 |
   | `semantic` | the 1,500-character cap (see [semantic](/docs/chunking-modes/semantic)) |
-  | `page_aware` | **paragraph count, not characters** — `paragraphs_per_page` (default 15). A page of 15 long paragraphs is legitimately several thousand characters. |
+  | `page_aware` | paragraph count, not characters — `paragraphs_per_page` (default 15). A page of 15 long paragraphs is several thousand characters. |
   | `sliding_window` | `window_size` blocks, not characters |
-  | `row` (spreadsheets / CSV) | `rows_per_chunk`; `max_chunk_chars` caps `table` / `sheet` / `page_aware` spreadsheet chunks only |
-
-  Measured across the fixture corpus in `section` mode: 4 chunks out of hundreds
-  of files exceed 2,000 characters, and every one is a single atomic unit — the
-  exception described below, not a leak in the bound.
+  | `row` (spreadsheets / CSV) | `rows_per_chunk`; `max_chunk_chars` also shapes `table` / `sheet` / `page_aware` spreadsheet chunks |
 </Callout>
 
-What the engine never does is cut through an **atomic unit**: a table split
-always lands between rows, a list split between items, a code split between
-lines — never mid-row or mid-item. The one case where a chunk exceeds the
-bound is a single atomic unit that is itself wider than the budget — one very
-wide table, CSV/TSV, or spreadsheet row lands whole in one oversized chunk,
-because slicing it would destroy the thing it represents.
+Tables are split between rows, lists between items and code between lines. A
+single row, item or line stays whole even where it is wider than its mode's
+size; only one that is itself over 6,000 characters is cut inside.
 
 Prose is always bounded: an over-long paragraph is cut at a sentence, and a
 sentence with no boundary at all is cut at a word.
