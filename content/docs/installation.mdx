@@ -131,7 +131,7 @@ name `chunks-rs` was taken); the **library import name is `chunks_rs`**.
 ```toml
 # Cargo.toml
 [dependencies]
-rs-chunks = "0.6.4"
+rs-chunks = "0.7.0"
 ```
 
 ```rust
@@ -150,7 +150,7 @@ builds it with all features.
   reports that it has no text instead of returning page renders.
 
   ```toml
-  rs-chunks = { version = "0.6.4", default-features = false }
+  rs-chunks = { version = "0.7.0", default-features = false }
   ```
 </Callout>
 
@@ -223,7 +223,7 @@ purpose.
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `unresolved import chunks_rs` | The crate is `rs-chunks`, the lib is `chunks_rs` | `rs-chunks = "0.6.4"` in `Cargo.toml`, `use chunks_rs::…` in code |
+| `unresolved import chunks_rs` | The crate is `rs-chunks`, the lib is `chunks_rs` | `rs-chunks = "0.7.0"` in `Cargo.toml`, `use chunks_rs::…` in code |
 | `wasm32` build fails on `liteparse` / `tokio` | The default `pdf-native` feature pulls a C rasteriser | `default-features = false` — PDF parsing still works |
 | `no method named stream` on the crate root | Streaming is per-format; there is no dispatch-level stream | `chunks_rs::formats::pdf::stream(path, …)` |
 | `cannot find function get_chunks_with_images` | Path-based image extraction does not exist at the crate root | `get_chunks_with_images_from_bytes(&data, filename, …)`, or `formats::docx::chunk_with_images(path, …)` |
@@ -242,7 +242,7 @@ version.
 <LangOnly id="py">
 
 ```bash
-pip install "py-chunks==0.6.4"        # exact
+pip install "py-chunks==0.7.0"        # exact
 pip install "py-chunks~=0.6"          # 0.6.x only
 pip install -U py-chunks              # upgrade
 ```
@@ -252,7 +252,7 @@ pip install -U py-chunks              # upgrade
 <LangOnly id="js">
 
 ```bash
-npm install js-chunks@0.6.4           # exact (npm records ^0.6.4)
+npm install js-chunks@0.7.0           # exact (npm records ^0.7.0)
 npm install js-chunks@latest          # upgrade
 ```
 
@@ -261,8 +261,8 @@ npm install js-chunks@latest          # upgrade
 <LangOnly id="rs">
 
 ```toml
-rs-chunks = "0.6.4"                   # ^0.6.4 — compatible updates
-rs-chunks = "=0.6.4"                  # exact
+rs-chunks = "0.7.0"                   # ^0.7.0 — compatible updates
+rs-chunks = "=0.7.0"                  # exact
 ```
 
 ```bash
@@ -272,6 +272,9 @@ cargo update -p rs-chunks             # upgrade within the requirement
 </LangOnly>
 
 <Callout type="warn" title="Re-index after a chunking upgrade">
+  **0.7.0 changes chunk output in many formats**, so rebuild any index made with
+  an earlier version. See the [0.7.0 release notes](/docs/changelog#070).
+
   Chunk *text and boundaries* changed in 0.6.0 across PDF, `.doc`, `.txt`,
   `.md`, email and OpenDocument — almost always because more text is extracted
   or laid out correctly. Embeddings generated with 0.5.x will not match text
