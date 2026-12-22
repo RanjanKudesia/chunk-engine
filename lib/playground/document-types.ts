@@ -1,0 +1,242 @@
+// Types for the structured document the playground renders (`getJson`).
+// COPIED from ../js-chunks/src/document.ts (the published js-chunks types) —
+// the site cannot import a sibling repo on Vercel. Types only, erased at
+// build time. Refresh together with lib/js-chunks-web/ (see PLAYGROUND.md).
+
+export interface DocumentMetadata {
+  title?: string;
+  subject?: string;
+  author?: string;
+  keywords?: string[];
+  description?: string;
+  category?: string;
+  language?: string;
+  created?: string;
+  modified?: string;
+  last_modified_by?: string;
+  revision?: string;
+  application?: string;
+  company?: string;
+  template?: string;
+  /** Counts the producing application recorded (pages, words, …) — reported, not recomputed. */
+  stats?: Record<string, unknown>;
+  /** Format-specific or user-defined properties, typed where the source is. */
+  custom?: Record<string, unknown>;
+}
+
+export interface Location {
+  page?: number;
+  section?: number;
+  slide?: number;
+  /** The chapter (an EPUB spine document), from 1 in reading order. */
+  chapter?: number;
+  /** The record of a JSON / JSON Lines file the block came from, from 0. */
+  record?: number;
+  /** The shape on the slide the text came from, from 1 in drawing order. */
+  shape?: number;
+  sheet?: string;
+  /** The cells a spreadsheet block covers, A1-style (`"B5:K200"`). */
+  range?: string;
+  message?: number;
+}
+
+export interface Span {
+  text: string;
+  bold?: true;
+  italic?: true;
+  underline?: true;
+  strike?: true;
+  superscript?: true;
+  subscript?: true;
+  code?: true;
+  link?: string;
+  /** The field this run displays the result of (PAGE, TOC, REF, DATE, …). */
+  field?: string;
+}
+
+export interface Control {
+  kind?: string;
+  tag?: string;
+  label?: string;
+  /** The control still shows its placeholder: the text is a prompt, not data. */
+  placeholder?: true;
+}
+
+export interface BlockCommon {
+  id: number;
+  /** Ids of the headings this block sits under, outermost first (its section
+   * in the outline). A heading's path holds its ancestors, not itself. */
+  heading_path?: number[];
+  style?: string;
+  location?: Location;
+  bookmarks?: string[];
+  footnotes?: string[];
+  endnotes?: string[];
+  comments?: string[];
+  control?: Control;
+  /** Id of an earlier block from the same source paragraph: a picture or a
+   * break sharing a paragraph with text (or another picture). Word only. */
+  paragraph?: number;
+  /**
+   * The block as written in a Markdown or plain-text file, from where it
+   * starts to where the next block starts; joined in order, the sources are
+   * the body. Read in place of the other fields by `chunkDocument` /
+   * `renderMarkdown`, so delete it after editing the block.
+   */
+  source?: string;
+}
+
+export interface Cell {
+  text: string;
+  /**
+   * What a spreadsheet cell holds when `text` does not say it. Omitted on a
+   * non-empty string and on an empty cell; `"string"` marks an empty string.
+   */
+  type?: "string" | "number" | "boolean" | "date" | "duration" | "error";
+  spans?: Span[];
+  /** Omitted when 1. */
+  colspan?: number;
+  /** Omitted when 1. Cells a rowspan covers are not repeated in later rows. */
+  rowspan?: number;
+  /** Blocks nested inside the cell (tables within tables). */
+  blocks?: Block[];
+}
+
+export interface Row {
+  cells: Cell[];
+  header?: true;
+}
+
+export interface ListItem extends BlockCommon {
+  level: number;
+  text: string;
+  /** The marker the source displays ("1.", "a)", "•"). */
+  marker?: string;
+  spans?: Span[];
+}
+
+export type Block =
+  | (BlockCommon & { type: "heading"; level: number; text: string; spans?: Span[]; numbering?: string })
+  | (BlockCommon & { type: "paragraph"; text: string; spans?: Span[] })
+  | (BlockCommon & { type: "list"; ordered: boolean; items: ListItem[] })
+  | (BlockCommon & { type: "table"; rows: Row[] })
+  | (BlockCommon & { type: "image"; alt?: string; name?: string })
+  /** A drawing with no picture behind it (chart, shape, SmartArt). */
+  | (BlockCommon & {
+      type: "drawing";
+      alt?: string;
+      /** What it holds as content: a chart's data table, SmartArt's text. */
+      blocks?: Block[];
+    })
+  | (BlockCommon & { type: "code"; language?: string; text: string })
+  | (BlockCommon & { type: "text_box"; blocks: Block[] })
+  | (BlockCommon & { type: "page_break" })
+  | (BlockCommon & { type: "section_break" });
+
+export interface Note {
+  id: string;
+  text: string;
+  /** Id of the block that references the note, when resolvable. */
+  block?: number;
+}
+
+export interface Comment {
+  id: string;
+  author?: string;
+  initials?: string;
+  date?: string;
+  text: string;
+  blocks?: number[];
+  /** Id of the comment this replies to. */
+  parent?: string;
+  resolved?: true;
+}
+
+export interface HeaderFooter {
+  kind: "default" | "first" | "even";
+  section?: number;
+  text: string;
+  /** In the file, but the document's settings mean it is never displayed. */
+  unused?: true;
+}
+
+export interface Annotations {
+  footnotes?: Note[];
+  endnotes?: Note[];
+  comments?: Comment[];
+  headers?: HeaderFooter[];
+  footers?: HeaderFooter[];
+  /** One record per slide, in order, empty slides included. */
+  slides?: SlideRecord[];
+  /** One per worksheet, in order, empty and unreadable ones included. */
+  sheets?: SheetRecord[];
+  /** One per chapter, in reading order, empty ones included. */
+  chapters?: ChapterRecord[];
+  /** One per message of a mailbox, in file order. */
+  messages?: MessageRecord[];
+}
+
+/** One message of a mailbox (`.mbox`). */
+export interface MessageRecord {
+  /** Its number in the mailbox, as the markdown's `Message N` heading. */
+  number: number;
+  subject?: string;
+  from?: string;
+  date?: string;
+  message_id?: string;
+  in_reply_to?: string[];
+  references?: string[];
+}
+
+/** One content document of a book (an EPUB spine item). */
+export interface ChapterRecord {
+  number: number;
+  /** Its path inside the package. */
+  href: string;
+  /** The book's own table of contents, not content. */
+  navigation?: boolean;
+}
+
+/** A worksheet's own facts. */
+export interface SheetRecord {
+  name: string;
+  /** Why the sheet could not be read. */
+  error?: string;
+  /** Named tables (OOXML table parts). */
+  tables?: { name: string; range: string; columns?: string[] }[];
+  /** Named cell ranges (ODS). */
+  named_ranges?: { name: string; range: string }[];
+  /** A1-style print areas. */
+  print_areas?: string[];
+}
+
+/** A slide's own facts (PowerPoint). */
+export interface SlideRecord {
+  number: number;
+  title?: string;
+  /** Hidden from the slide show; its content is still in `blocks`. */
+  hidden?: boolean;
+  section?: string;
+  /** Speaker notes, one line per paragraph. */
+  notes?: string;
+}
+
+export interface Pagination {
+  /** layout: the application's saved layout (Word's lastRenderedPageBreak);
+   * breaks: only author-forced page breaks; physical: real pages (PDF). */
+  basis: "layout" | "breaks" | "physical";
+  pages: number;
+  /** True when pages are inferred (a word-processing file has no pages until laid out). */
+  estimated: boolean;
+}
+
+export interface StructuredDocument {
+  schema: "chunk-engine/document@1";
+  /** The source file's extension, e.g. "docx", "docm". */
+  format: string;
+  metadata: DocumentMetadata;
+  /** How location.page was obtained; absent when the source has no page information. */
+  pagination?: Pagination;
+  blocks: Block[];
+  annotations?: Annotations;
+}

@@ -1,11 +1,13 @@
 "use client";
 
+import * as React from "react";
 import { Loader2 } from "lucide-react";
 
 import type { Method } from "@/data/playground";
 import { CopyButton } from "@/components/copy-button";
 import { ChunkCard } from "@/components/playground/chunk-card";
 import { ImageThumb } from "@/components/playground/image-thumb";
+import { JsonView, parseDocument } from "@/components/playground/json-view";
 import type { PlaygroundChunk, RunResult } from "@/components/playground/types";
 
 interface OutputPaneProps {
@@ -34,6 +36,7 @@ export function OutputPane({
   onHover,
   onSelect,
 }: Readonly<OutputPaneProps>) {
+  const doc = React.useMemo(() => parseDocument(result?.json), [result?.json]);
   return (
     <div className="flex h-[70vh] flex-col overflow-hidden rounded-xl border border-border bg-surface lg:h-full">
       <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
@@ -46,7 +49,9 @@ export function OutputPane({
             <>
               {method === "markdown"
                 ? `${result.markdown?.length ?? 0} chars`
-                : `${chunks.length} chunks`}
+                : method === "json"
+                  ? `${doc?.blocks.length ?? 0} blocks`
+                  : `${chunks.length} chunks`}
               <span className="text-brand">· {result.elapsedMs.toFixed(1)} ms</span>
             </>
           ) : null}
@@ -56,6 +61,8 @@ export function OutputPane({
       <div className="min-h-0 flex-1 overflow-auto p-4">
         {runError ? (
           <p className="text-sm text-red-500">{runError}</p>
+        ) : method === "json" ? (
+          result?.json !== undefined ? <JsonView json={result.json} doc={doc} /> : null
         ) : method === "markdown" ? (
           <div className="relative">
             <CopyButton

@@ -24,8 +24,10 @@ export const DEFAULT_PARAMS: Params = {
 export interface RunResult {
   chunks?: PlaygroundChunk[];
   markdown?: string;
+  /** getJson output: the engine's exact JSON string. */
+  json?: string;
   images?: PlaygroundImage[];
   elapsedMs: number;
 }
 
-export type LeftView = "document" | "markdown";
+export type LeftView = "document" | "markdown" | "json";

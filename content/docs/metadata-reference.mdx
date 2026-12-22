@@ -33,6 +33,56 @@ Which table applies to your file depends on which chunker handles it.
 - **Native chunkers** — DOCX, DOC, PPTX, PPT, and the spreadsheet / delimited
   families. Each has its own key vocabulary.
 
+One key, `blocks`, is the same in both families. It is described once, next,
+and the tables after it leave it out.
+
+## `blocks`: which JSON blocks a chunk came from
+
+Every text chunk, in every format and mode, carries `blocks` (`list[int]`): the
+ids of the top-level [`get_json`](/docs/structured-json#blocks) blocks whose
+text is in the chunk, in ascending order with no repeats.
+
+```json
+// tables.docx, section → chunks[2]
+{ "content": "2. Table with Merged Cells\nA table demonstrating horizontal and vertical cell merges.\n| Department | Team | …",
+  "content_type": "section",
+  "metadata": { "section_heading": "2. Table with Merged Cells", "section_level": 1,
+                "section_heading_level": 1, "heading_path": "2. Table with Merged Cells",
+                "document_metadata": { "source_type": "docx" },
+                "blocks": [5, 6, 7] } }
+```
+
+Blocks 5, 6 and 7 of that file's JSON are the heading, the paragraph and the
+table. [From a chunk back to its blocks](/docs/structured-json#from-a-chunk-back-to-its-blocks)
+shows the lookup in code.
+
+- **Only top-level blocks are listed.** A list, table, text box or drawing
+  counts as one block; its items and cells are not listed separately.
+- **A block can be in several chunks.** A long block that is split is listed on
+  each of its chunks, and `sliding_window` overlap lists the blocks it repeats.
+- **It can be empty**, in PowerPoint: a chunk that is only speaker notes, or the
+  heading chunk that carries a named section's name. Neither is a block.
+- **Spreadsheets:** a chunk lists its sheet's table, whose id is the sheet's
+  0-based position in the workbook. For CSV / TSV it is always `[0]`.
+- **`fit_tokens` / `fitTokens`:** a merged chunk lists the blocks of both sides;
+  every part of a split chunk keeps the whole chunk's list.
+- **[`chunk_document`](/docs/structured-json#chunk-it-yourself)** uses the ids of
+  the document you pass it, edited or not.
+
+It is absent in three places:
+
+- the image chunks that `list_images` / `listImages` adds;
+- `chunkPdfMarkdown` output, which has no document to refer to;
+- streaming a PDF in `default` mode from Python or Rust. That stream reads a
+  page at a time, and block ids depend on the type sizes of the whole document.
+  Batch `default` has it, and so does streaming a PDF in any other mode.
+
+<Callout type="warn" title="Ids are not permanent">
+  An id is valid for one document read by one version of the library. It can
+  change when the file changes or when you upgrade, so store the JSON next to
+  the chunks, or regenerate both together.
+</Callout>
+
 ## The shared pipeline
 
 ### Core keys by mode
@@ -87,8 +137,9 @@ the pass-through rule in context.
 
 <Callout type="info" title="chunk_index is absent in default / structural">
   Only the derived modes carry it. In `default` / `structural` the pipeline
-  emits `section_heading`, `section_level` and `document_metadata` and nothing
-  positional — use the index of the list you were given.
+  emits `section_heading`, `section_level`, `document_metadata` and
+  [`blocks`](#blocks-which-json-blocks-a-chunk-came-from), and no chunk number —
+  use the index of the list you were given.
 </Callout>
 
 ### Two variants
@@ -104,7 +155,8 @@ the pass-through rule in context.
 
 ### Per-format additions
 
-On top of the core, in **all** modes unless noted.
+On top of the core and [`blocks`](#blocks-which-json-blocks-a-chunk-came-from), in
+**all** modes unless noted.
 
 | Format | Extra keys |
 | --- | --- |
@@ -127,7 +179,8 @@ On top of the core, in **all** modes unless noted.
   `default`/`structural` but it is `null` for every chunk of every fixture in
   the corpus. PDF never emits it: a PDF chunk locates itself with
   `section_heading` / `heading_path`, and `document_metadata.total_pages` tells
-  you how long the document is. If you need per-page PDF chunks, use
+  you how long the document is. To find the page a chunk came from, look its
+  `blocks` up in `get_json`: each has `location.page`. For per-page chunks, use
   `page_aware` and rely on chunk order, or the positional image names.
 </Callout>
 
@@ -165,11 +218,12 @@ lines with nested objects indented, `content_type: "bullet_list"`:
 
 ```json
 // elastic_products.ndjson, default
-{ "content": "description: Latest flagship smartphone with titanium design…\nprice: 999.99\nproduct_name: iPhone 15 Pro",
+{ "content": "product_name: iPhone 15 Pro\nprice: 999.99\ndescription: Latest flagship smartphone with titanium design…",
   "content_type": "bullet_list",
-  "metadata": { "record_range": [0, 0], "section_heading": null, "section_level": 0,
-                "document_metadata": { "source_type": "ndjson", "top_level": "lines",
-                                       "record_count": 25, "envelope_key": null } } }
+  "metadata": { "section_heading": null, "section_level": 0,
+                "document_metadata": { "source_type": "ndjson", "record_count": 25,
+                                       "top_level": "lines", "envelope_key": null },
+                "blocks": [0], "record_range": [0, 0] } }
 ```
 
 `record_range` is `[first, last]`, inclusive and 0-based. Element-level modes
@@ -239,7 +293,8 @@ not represented.
 { "content": "First paragraph", "content_type": "heading",
   "metadata": { "section_heading": null, "section_level": 1,
                 "document_metadata": { "source_type": "rtf",
-                                       "title": null, "author": "Paolo Mottadelli" } } }
+                                       "title": null, "author": "Paolo Mottadelli" },
+                "blocks": [0] } }
 ```
 
 `title` and `author` are deliberately `null` rather than a guess when the writer
@@ -250,9 +305,10 @@ stored the value as a `\upr` pair, whose ANSI half is a lossy `?????` copy.
 ```json
 // epubcheck_valid.epub, default
 { "content": "Loomings", "content_type": "heading",
-  "metadata": { "spine_index": 0, "href": "OPS/content_001.xhtml", "is_navigation": false,
-                "page_number": null, "footnotes_captions": [], "heading_path": null,
-                "section_heading": null, "document_metadata": { "…": "see above" } } }
+  "metadata": { "section_heading": null, "heading_path": null,
+                "footnotes_captions": [], "page_number": null,
+                "document_metadata": { "…": "see above" }, "blocks": [0],
+                "spine_index": 0, "href": "OPS/content_001.xhtml", "is_navigation": false } }
 ```
 
 Dublin Core elements are repeatable and several fixtures use that — the
@@ -264,7 +320,8 @@ TOC page rather than the content — a link list chunks as ordinary prose
 otherwise and pollutes retrieval.
 
 **IPYNB** — markdown cells become prose chunks; **code cells and their outputs
-become separate `code_block` chunks**, fenced and kept whole:
+become separate `code_block` chunks**, fenced, and split between lines when
+long:
 
 ```json
 // nbc_helloworld.ipynb, default → 2 chunks
@@ -273,7 +330,8 @@ become separate `code_block` chunks**, fenced and kept whole:
                 "document_metadata": { "source_type": "ipynb", "nbformat": "4.0",
                                        "kernel": null, "language": null,
                                        "cell_count": 1, "code_cell_count": 1,
-                                       "markdown_cell_count": 0 } } }
+                                       "markdown_cell_count": 0 },
+                "blocks": [0] } }
 ```
 
 **ODT / ODP** — the OpenDocument family mirrors its OOXML counterpart: `.odt`
@@ -283,10 +341,11 @@ slide, then its body), `.ods` follows the XLSX family below.
 ```json
 // odftoolkit_SlideTest1.odp, default
 { "content": "Slide 1", "content_type": "heading",
-  "metadata": { "slide_number": 1, "slide_title": "This is the test documents for ODF toolkit",
-                "section_heading": null, "section_level": 2,
+  "metadata": { "section_heading": null, "section_level": 2,
                 "document_metadata": { "source_type": "odp", "title": null,
-                                       "creator": "hanbiao", "slide_count": 1 } } }
+                                       "creator": "hanbiao", "slide_count": 1 },
+                "blocks": [0], "slide_number": 1,
+                "slide_title": "This is the test documents for ODF toolkit" } }
 ```
 
 ODP has no title element the way PPTX does, so `slide_title` is the slide's
@@ -294,9 +353,9 @@ first line of text — what a reader would call its title.
 
 ## DOCX
 
-| Mode | Keys |
+| Mode | Keys, besides [`blocks`](#blocks-which-json-blocks-a-chunk-came-from) |
 | --- | --- |
-| `default` / `structural` | `section_heading` (`str \| null`), `section_heading_level` (`int \| null`), `page_number` (`int`), `footnotes` (`list` of `{id, text}`), `endnotes` (`list`), `document_metadata` (`header_text`, `footer_text`, `image_count` — **no `source_type`**) |
+| `default` / `structural` | `section_heading` (`str \| null`), `section_heading_level` (`int \| null`), `page_number` (`int`), `footnotes` (`list` of `{id, text}`), `endnotes` (`list`), `document_metadata` (`header_text` / `footer_text` — the first section's default running header/footer, `null` when it has none; `image_count` — pictures placed in the body, each placement counted; **no `source_type`**) |
 | `section` | `section_heading` (`str`), `section_heading_level`, `section_level`, `heading_path` (**a `str` here, not a list**), `document_metadata` |
 | `semantic` | `merge_reason` (`str`, singular — [values](#enumerated-values)), `paragraph_count`, `section_heading`, `section_heading_level`, `document_metadata` |
 | `sliding_window` | `window_index`, `window_size`, `overlap`, `paragraph_indices` (`list[int]`), `paragraph_meta` (`list` of `{is_heading, …}`), `heading_count`, `list_item_count`, `document_metadata` |
@@ -316,9 +375,9 @@ first line of text — what a reader would call its title.
 Both legacy readers emit the **same key set in every mode** — the mode changes
 how text is grouped, not what is described.
 
-| Format | Keys (all 7 modes) |
+| Format | Keys (all 7 modes), besides [`blocks`](#blocks-which-json-blocks-a-chunk-came-from) |
 | --- | --- |
-| **DOC** | `source` (absolute path), `chunk_index`, `total_chunks`, `paragraph_type` (`heading` / `normal` / `table` / `list_item` / `image`), `heading_level` (1–9 or `null`), `page_number` (`int \| null`), `section_heading`, `section_heading_level`, `heading_path` (`"Chapter > Section"`), `list_level` (0-based, list chunks only), `table_rows` / `table_columns` / `table_cells` (table chunks only). **No `document_metadata`.** |
+| **DOC** | `source` (the file's name), `chunk_index`, `total_chunks`, `paragraph_type` (`heading` / `normal` / `table` / `list_item` / `image`), `heading_level` (1–9 or `null`), `page_number` (`int \| null`), `section_heading`, `section_heading_level`, `heading_path` (`"Chapter > Section"`), `list_level` (0-based, list chunks only), `table_rows` / `table_columns` / `table_cells` (table chunks only). **No `document_metadata`.** |
 | **PPT** | the same, minus `list_level`/`table_*`, plus `slide_number`, `slide_title`, and `page_number` carrying the same value as `slide_number`; `document_metadata` is `{source_type, total_slides}` |
 
 `.doc` `page_number` counts the **hard** page breaks the file declares and is
@@ -327,7 +386,7 @@ and does not store it.
 
 ## PPTX
 
-| Mode | Keys |
+| Mode | Keys, besides [`blocks`](#blocks-which-json-blocks-a-chunk-came-from) |
 | --- | --- |
 | `default` / `structural` | `slide_number` (`int`), `slide_range` (`[int, int]`), `slide_title` (`str \| null`), `section_heading`, `document_metadata` (`source_type`, `total_slides`) |
 | `section` | `section_heading` (`str`), `slide_range`, `slide_count`, `split_part` / `split_total` (`int \| null`), `document_metadata` |
@@ -348,7 +407,7 @@ Identical for the whole family — `.xlsm`, `.xlsb`, `.xltx`, `.xltm` and `.ods`
 included. No `document_metadata`; provenance is per chunk. `chunk_index` and
 `skipped_sheets` are present in **every** mode.
 
-| Mode | `content_type` | Keys |
+| Mode | `content_type` | Keys, besides [`blocks`](#blocks-which-json-blocks-a-chunk-came-from) |
 | --- | --- | --- |
 | `row` | `row_document` | `sheet_name` (`str`), `sheet_index` (`int`), `row_index` (`int`), `header_row` (`list[str]`), `col_count`, `rows_per_chunk`, `actual_row_count`, `chunk_index`, `skipped_sheets` |
 | `table` | `table_region` | `table_name` (`str \| null`), `is_named_table` (`bool`), `start_row` / `end_row` / `start_col` / `end_col`, `row_count`, `col_count`, `header_row`, `is_split` (`bool`), `split_part` (`int \| null`), `sheet_name`, `sheet_index`, `chunk_index`, `skipped_sheets` |
@@ -374,7 +433,7 @@ included. No `document_metadata`; provenance is per chunk. `chunk_index` and
 
 ## CSV / TSV
 
-| Mode | `content_type` | Keys |
+| Mode | `content_type` | Keys, besides [`blocks`](#blocks-which-json-blocks-a-chunk-came-from) |
 | --- | --- | --- |
 | `row` / `default` / `page_aware` | `row_group` | `row_start`, `row_end`, `row_count`, `col_count`, `header_row` (`list[str]`), `has_header` (`bool`), `delimiter_detected` (`str`), `encoding` (`str`), `chunk_index` |
 | `sliding_window` | `row_window` | `window_index`, `window_size`, `overlap`, `row_start`, `row_end`, `actual_row_count`, `col_count`, `header_row`, `has_header`, `delimiter_detected`, `encoding`, `chunk_index` |
@@ -394,7 +453,8 @@ produces a chunk.
 ## Image chunks
 
 With `list_images` on, `content_type: "image"` chunks carry a deliberately small
-and **non-uniform** key set. (Without `list_images`, an `image` chunk is a
+and **non-uniform** key set, and none of them has
+[`blocks`](#blocks-which-json-blocks-a-chunk-came-from). (Without `list_images`, an `image` chunk is a
 structural placeholder with no `image_name` at all — see
 [Output Schema](/docs/output-schema#image-chunks).)
 

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Upload, RotateCcw } from "lucide-react";
 
-import { methods, modesFor, paramMeta, paramUsage, type Method } from "@/data/playground";
+import { jsonExts, methods, modesFor, paramMeta, paramUsage, type Method } from "@/data/playground";
 import { cn } from "@/lib/utils";
 import type { PlayFile, Params } from "@/components/playground/types";
 
@@ -41,7 +41,8 @@ export function ConfigPanel({
   setListImages,
   children,
 }: Readonly<ConfigPanelProps>) {
-  const paramsDisabled = method === "markdown";
+  // Neither conversion takes chunking parameters.
+  const paramsDisabled = method === "markdown" || method === "json";
 
   return (
     <div className="space-y-4 rounded-xl border border-border bg-surface p-4">
@@ -79,28 +80,42 @@ export function ConfigPanel({
       {/* Method */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="w-16 font-mono text-xs text-muted-foreground">method</span>
-        <div className="inline-flex rounded-lg border border-border bg-surface-2 p-0.5">
-          {methods.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => setMethod(m.id)}
-              title={m.hint}
-              className={cn(
-                "rounded-md px-2.5 py-1 font-mono text-xs transition-colors",
-                method === m.id
-                  ? "bg-surface text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {m.label}
-            </button>
-          ))}
+        {/* Wraps: four methods overflow a phone-width panel on one line. */}
+        <div className="inline-flex max-w-full flex-wrap rounded-lg border border-border bg-surface-2 p-0.5">
+          {methods.map((m) => {
+            const unavailable = m.id === "json" && !jsonExts.includes(ext);
+            return (
+              <button
+                key={m.id}
+                type="button"
+                disabled={unavailable}
+                onClick={() => setMethod(m.id)}
+                title={unavailable ? `getJson supports .${jsonExts.join(" .")} for now` : m.hint}
+                className={cn(
+                  "rounded-md px-2.5 py-1 font-mono text-xs transition-colors",
+                  unavailable
+                    ? "cursor-not-allowed text-muted-foreground/40"
+                    : method === m.id
+                      ? "bg-surface text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {m.label}
+              </button>
+            );
+          })}
         </div>
-        <label className="ml-auto inline-flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+        <label
+          className={cn(
+            "ml-auto inline-flex items-center gap-2 text-xs text-muted-foreground",
+            method === "json" ? "cursor-not-allowed opacity-40" : "cursor-pointer"
+          )}
+          title={method === "json" ? "getJson names each image; bytes come from listImages on the other methods" : undefined}
+        >
           <input
             type="checkbox"
             checked={listImages}
+            disabled={method === "json"}
             onChange={(e) => setListImages(e.target.checked)}
             className="accent-brand"
           />

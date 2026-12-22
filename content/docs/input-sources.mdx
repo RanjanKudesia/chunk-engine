@@ -34,9 +34,9 @@ ends in the same two engine calls.
 
 <LangOnly id="py">
 
-Python's source-agnostic surface is **13 functions**: `get_chunks` and five
+Python's source-agnostic surface is **14 functions**: `get_chunks` and five
 `get_chunks_from_*`, `stream_chunks` and five `stream_chunks_from_*`, plus
-`get_markdown`. The `get_chunks` / `stream_chunks` pair sniffs the source and
+`get_markdown` and `get_json`. The `get_chunks` / `stream_chunks` pair sniffs the source and
 forwards to the specific one, so you rarely need the others by name — but they
 exist, they are exported, and calling them directly skips the sniffing.
 
@@ -86,8 +86,8 @@ structurally. A `DataView`, a non-`Uint8Array` TypedArray, a Node stream or a
 
 <LangOnly id="rs">
 
-Rust exposes **six source-agnostic functions**, all on the crate root
-(`chunks_rs::`). Three take a path, three take bytes:
+Rust exposes **eight source-agnostic functions**, all on the crate root
+(`chunks_rs::`). Three take a path, five take bytes:
 
 ```rust
 pub fn get_chunks(file_path: &str, mode: &str, window_size: usize, overlap: usize,
@@ -109,6 +109,9 @@ pub fn get_markdown(file_path: &str) -> Result<String>;
 pub fn get_markdown_from_bytes(data: &[u8], filename: &str) -> Result<String>;
 pub fn get_markdown_with_images_from_bytes(data: &[u8], filename: &str)
     -> Result<(String, Vec<(String, Vec<u8>)>)>;
+
+pub fn get_json(file_path: &str) -> Result<String>;
+pub fn get_json_from_bytes(data: &[u8], filename: &str) -> Result<String>;
 ```
 
 Two asymmetries are worth internalising before you plan around them:

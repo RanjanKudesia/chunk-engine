@@ -1,0 +1,582 @@
+---
+title: Structured JSON
+description: The whole document as data — typed blocks, real table cells with merged spans, formatting, list markers, comments, notes, headers, footers and properties — in one schema for every format.
+---
+
+import { Callout } from "fumadocs-ui/components/callout";
+
+Markdown is a rendering of a document. `get_json` returns the document itself:
+every heading, paragraph, list, table and image as a typed block, in reading
+order, with the structure markdown cannot hold — merged table cells, inline
+formatting and links, the list marker Word actually displays, threaded
+comments, footnotes, headers and footers, and the file's own properties.
+
+Store the parts you need however you like: tables as rows in a database,
+headings as an outline, comments as a review queue.
+
+<LangSelect />
+
+<LangCode id="structuredJson" />
+
+| SDK | Function | Returns |
+| --- | --- | --- |
+| Python | `get_json(source, *, filename=None)` | `dict` |
+| JavaScript | `getJson(source, { filename })` | `Promise<StructuredDocument>` (types exported) |
+| Rust | `get_json(path)` / `get_json_from_bytes(data, filename)` | `Result<String>` — compact JSON |
+
+The three SDKs return **byte-identical** JSON for the same file. Sources are
+the same as for `get_markdown`: a path, bytes, or a file-like object.
+
+<Callout type="info" title="Supported formats">
+  Word (`.docx`, `.docm`, `.dotx`, `.dotm`), `.pdf`, PowerPoint (`.pptx`,
+  `.potx`, `.potm`, `.ppsx`, `.ppsm`), spreadsheets (`.xlsx`, `.xls`, `.xlsm`,
+  `.xlsb`, `.ods`, `.xltx`, `.xltm`), delimited text (`.csv`, `.tsv`), HTML
+  (`.html`, `.htm`), `.epub`, Markdown (`.md`), plain text (`.txt`), email
+  (`.eml`, `.mbox`, `.msg`), OpenDocument (`.odt`, `.odp`), `.rtf`, `.ipynb`
+  JSON (`.json`, `.jsonl`, `.ndjson`) and the legacy binary `.doc` and
+  `.ppt` — every format the engine reads. Any other extension raises
+  `ValueError` (Python) / rejects with `kind: "unsupported"` (JavaScript) /
+  returns `ChunkError::Unsupported` (Rust). It never falls back to wrapping the
+  markdown in JSON — that would lose exactly the structure this output exists
+  to keep.
+</Callout>
+
+## The shape
+
+```json
+{
+  "schema": "chunk-engine/document@1",
+  "format": "docx",
+  "metadata": { ... },
+  "pagination": { ... },
+  "blocks": [ ... ],
+  "annotations": { ... }
+}
+```
+
+| Key | Always present | What it is |
+| --- | --- | --- |
+| `schema` | yes | `"chunk-engine/document@1"`. Changes only on a breaking change, so stored JSON can be read back safely. |
+| `format` | yes | The source file's extension. |
+| `metadata` | yes (may be `{}`) | The file's own properties. |
+| `pagination` | only when the file has page information | Where `location.page` comes from — see [Pages](#pages). |
+| `blocks` | yes | The body, in reading order. |
+| `annotations` | only when there are any | Comments, footnotes, endnotes, headers, footers; for a presentation, one record per slide; for a workbook, one record per sheet; for a book, one record per chapter. |
+
+**Absent means unknown, never guessed.** A field the source does not carry is
+omitted — never `null`, never a default. The one exception is
+`metadata.custom`, which holds a format's own properties exactly as its chunks
+report them, `null` included. Booleans such as `bold` appear only
+when `true`; `colspan` and `rowspan` only when greater than 1.
+
+A JSON Schema for validation is published at
+[`/schema/document-1.json`](/schema/document-1.json) (draft-07). It is strict:
+an unexpected key fails validation.
+
+## Blocks
+
+Every block has a `type` and an `id`. Ids are unique within the document and
+**increase in reading order** — a list comes before its items, a table before
+the tables nested in its cells — so sorting by `id` reproduces the document.
+They are not guaranteed to be contiguous.
+
+A chunk's [`blocks`](/docs/metadata-reference#blocks-which-json-blocks-a-chunk-came-from)
+metadata holds these ids. They belong to one document read by one version of
+the library: they can change when the file changes or when you upgrade.
+
+| `type` | Fields |
+| --- | --- |
+| `heading` | `level` (1–9), `text`, `spans`, `numbering` — the heading's own number when it is numbered (e.g. `"2."`) |
+| `paragraph` | `text`, `spans` |
+| `list` | `ordered`, `items` — each item has `level`, `text`, `marker`, `spans` and its own `id` |
+| `table` | `rows` → `cells` → `text`, `type`, `colspan`, `rowspan`, `blocks` (nested tables, images) |
+| `code` | `text`, `language` — a code block, or a notebook's code cell |
+| `image` | `alt`, `name` |
+| `drawing` | `alt`, `blocks` — a drawing with no picture behind it: a chart, a shape, SmartArt. `blocks` holds what it contains as content: a chart's data table, SmartArt's text. |
+| `text_box` | `blocks` — content in a text box, kept together |
+| `page_break`, `section_break` | — |
+
+Any block may also carry:
+
+| Field | Meaning |
+| --- | --- |
+| `heading_path` | Ids of the headings the block sits under, outermost first — its place in the outline. A heading's path holds its ancestors, not itself. Absent before the first heading. |
+| `style` | The source's style name (`"heading 1"`, `"List Number"`). |
+| `location` | `page` (see [Pages](#pages)), and `section` when the document has more than one section. In a presentation: `slide`, and `shape` on text — the text box it came from, counted from 1 in the slide's drawing order, so blocks with the same `slide` and `shape` share one box. In a workbook: `sheet`, and on a sheet's table `range` — the cells it covers, A1-style (`"B5:K200"`). In a book: `chapter`, the spine document it came from, counted from 1. In a JSON / JSON Lines file: `record`, the record it was rendered from, counted from 0. In a mailbox: `message`, counted from 1. |
+| `bookmarks` | Bookmark names anchored in the block. |
+| `comments`, `footnotes`, `endnotes` | Ids into `annotations`. |
+| `control` | A content control wrapping the block: `kind`, `tag`, `label`, and `placeholder: true` when the text is still the control's prompt rather than data. |
+| `source` | Markdown, plain text and the formats in "Email, OpenDocument, RTF, notebooks and JSON" below: the block as written, from where it starts to where the next block starts. Joined in order, the sources are the file's body. `chunk_document` / `render_markdown` read it in place of the block's other fields, so remove it after editing a block. |
+| `paragraph` | On a picture, drawing or break that shares a source paragraph with an earlier block (its text, or another picture): that block's id. Absent when the block has a paragraph of its own. |
+
+### Tables: one cell per cell
+
+Markdown repeats a merged cell's text into every column and row it covers,
+because a pipe table cannot express a span. Here each cell appears **once**,
+with its span. This is the merged-cell table from `tables.docx`, exactly as
+returned:
+
+```json
+{
+  "type": "table",
+  "id": 7,
+  "heading_path": [5],
+  "location": { "page": 1 },
+  "rows": [
+    { "cells": [{ "text": "Department" }, { "text": "Team" }, { "text": "Members" }, { "text": "Budget ($K)" }] },
+    { "cells": [{ "text": "Engineering", "rowspan": 3 }, { "text": "Frontend" }, { "text": "8" }, { "text": "450" }] },
+    { "cells": [{ "text": "Backend" }, { "text": "12" }, { "text": "680" }] },
+    { "cells": [{ "text": "DevOps" }, { "text": "5" }, { "text": "320" }] },
+    { "cells": [{ "text": "Marketing", "rowspan": 2 }, { "text": "Digital" }, { "text": "6" }, { "text": "280" }] },
+    { "cells": [{ "text": "Content" }, { "text": "4" }, { "text": "150" }] }
+  ]
+}
+```
+
+A row whose cells are covered by a `rowspan` above simply has fewer cells.
+`header: true` marks a row only when the source flags it as a repeating
+header row — a first row that merely looks like a header is not labelled one.
+Tables nested inside a cell, and pictures inside a cell, are in that cell's
+`blocks`.
+
+### Text and spans
+
+`text` is the plain text. `spans` break it into runs of uniform formatting and
+are present only when something is formatted or linked; the spans' `text`
+values always concatenate to exactly `text`. From `all_round.docx`:
+
+```json
+{
+  "type": "paragraph",
+  "id": 19,
+  "heading_path": [0, 17],
+  "location": { "page": 1, "section": 1 },
+  "text": "Top of this Page\nSample Document\nSample Document (docx)",
+  "spans": [
+    { "text": "Top of this Page", "link": "#_top" },
+    { "text": "\n" },
+    { "text": "Sample Document", "link": "http://www.dhs.state.il.us/page.aspx?item=67072" },
+    { "text": "\n" },
+    { "text": "Sample Document (docx)", "link": "http://www.dhs.state.il.us/OneNetLibrary/27897/documents/Initiatives/IITAA/Sample-Document.docx" }
+  ]
+}
+```
+
+A span can carry `bold`, `italic`, `underline`, `strike`, `superscript`,
+`subscript`, `link` (a URL, or `#bookmark` for a link inside the document) and
+`field` — the field whose result the run displays (`HYPERLINK`, `TOC`, `PAGE`, …).
+A word split across differently formatted runs is joined exactly as Word
+shows it, with no space inserted.
+
+### Lists: the marker Word shows
+
+`marker` is computed from the document's own numbering definitions — the
+format (`1.`, `a)`, `iv.`, bullets), the nesting, and continuation. A numbered
+list that resumes after a heading keeps counting, as it does in Word. From
+`lists.docx` (first four items of this list shown):
+
+```json
+{
+  "type": "list",
+  "id": 47,
+  "heading_path": [45],
+  "location": { "page": 1 },
+  "ordered": true,
+  "items": [
+    { "level": 0, "text": "Prepare the development environment", "marker": "9.", "id": 48, "heading_path": [45], "style": "List Number", "location": { "page": 1 } },
+    { "level": 1, "text": "Install the required programming language runtime", "marker": "1.", "id": 49, "heading_path": [45], "style": "List Number 2", "location": { "page": 1 } },
+    { "level": 1, "text": "Install the document processing library", "marker": "2.", "id": 50, "heading_path": [45], "style": "List Number 2", "location": { "page": 1 } },
+    { "level": 1, "text": "Create a new project directory", "marker": "3.", "id": 51, "heading_path": [45], "style": "List Number 2", "location": { "page": 1 } }
+  ]
+}
+```
+
+### Images
+
+```json
+{
+  "type": "image",
+  "id": 26,
+  "heading_path": [0, 20],
+  "location": { "page": 2, "section": 1 },
+  "paragraph": 25,
+  "alt": "Chart of Screen Reader Market Share.\n(Unfortunately, there isn't a way in Word or PDF to include rich formatting, such as a table, in alternate text.)",
+  "name": "75a3c27ad7854d78.png"
+}
+```
+
+`name` is the name the image's bytes are published under by
+`get_markdown(..., list_images=True)` and `get_chunks(..., list_images=True)`,
+so the block and the bytes join on it. It is absent for formats the engine
+does not extract (`.wmf`, `.emf`, `.pict`); the block is still reported, with
+its `alt`.
+
+`paragraph: 25` says the picture sits in the same Word paragraph as block 25
+(here, the sentence that introduces it) rather than in a paragraph of its own.
+
+### Where a block sits
+
+`heading_path` is what a chunker needs to give a passage its context — the
+section title and every title above it — without walking the document. From
+`all_round.docx`, the paragraph under *Tables › Simple Tables*:
+
+```json
+{ "type": "paragraph", "id": 29, "heading_path": [0, 27, 28], "location": { "page": 2, "section": 1 }, "text": "Simple tables have a uniform number of columns and rows, without any merged cells:" }
+```
+
+Ids `0`, `27` and `28` are the headings *Sample Document*, *Tables* and
+*Simple Tables*. Headings inside text boxes are not part of the outline, as in
+Word's navigation pane.
+
+### Pages
+
+A Word file stores no pages — pages exist only once an application lays the
+document out. What the file does record is where the author forced a page
+break and, when Word saved it, where Word's last layout broke pages. `page`
+is estimated from those, and `pagination` says which:
+
+```json
+"pagination": { "basis": "layout", "pages": 2, "estimated": true }
+```
+
+| `basis` | Meaning |
+| --- | --- |
+| `layout` | Word's saved layout markers (plus forced breaks). Closest to what Word showed when the file was last saved. |
+| `breaks` | Only page breaks the author forced — a lower bound. Always the case for `.doc`. |
+| `physical` | The file has real pages (PDF): `page` is the page the block is printed on, and `estimated` is `false`. |
+
+When a file has neither, there is no `pagination` and no block carries a
+`page`: the engine does not guess. Measured against the page count Word itself
+saved in the file, the estimate matched exactly on 8 of 12 Word-saved test
+documents and was within a few pages on long ones (50 for Word's 52). In a
+multi-column section Word marks column breaks the same way as page breaks, so
+such sections can over-count.
+
+## Annotations
+
+Comments, footnotes and endnotes point at the blocks they belong to, and the
+blocks point back. This is `corpus_comments.docx` in full, minus `metadata`:
+
+```json
+{
+  "blocks": [
+    { "type": "paragraph", "id": 0, "comments": ["1", "2"], "text": "The pricing section needs review before we ship." },
+    { "type": "paragraph", "id": 1, "comments": ["3"], "text": "Second paragraph, also commented for the thread test." },
+    { "type": "paragraph", "id": 2, "text": "An uncommented closing paragraph." }
+  ],
+  "annotations": {
+    "comments": [
+      { "id": "1", "author": "Asha Rao", "initials": "AR", "date": "2026-07-01T10:15:00Z", "text": "Please double-check the Q3 numbers here.", "blocks": [0] },
+      { "id": "2", "author": "Ben Ito", "initials": "BI", "date": "2026-07-01T11:00:00Z", "text": "Confirmed against the ledger - looks right.", "blocks": [0], "parent": "1", "resolved": true },
+      { "id": "3", "author": "Asha Rao", "initials": "AR", "date": "2026-07-02T09:30:00Z", "text": "Standalone note on the second paragraph.", "blocks": [1] }
+    ]
+  }
+}
+```
+
+`parent` threads a reply to the comment it answers; `resolved` marks a
+thread closed in Word.
+
+| Key | Entries |
+| --- | --- |
+| `comments` | `id`, `author`, `initials`, `date`, `text`, `blocks`, `parent`, `resolved` |
+| `footnotes`, `endnotes` | `id`, `text`, `block` (the block that references it) |
+| `headers`, `footers` | `kind` (`default` / `first` / `even`), `section`, `text`, and `unused: true` when the document's own settings mean it is never displayed |
+| `sheets` | One per worksheet, in order, empty and unreadable ones included: `name`, `error` (why the sheet could not be read), `tables` (named tables: `name`, `range`, `columns`), `named_ranges` (ODS: `name`, `range`), `print_areas` |
+| `messages` | One per message of a mailbox (`.mbox`), in file order: `number` (as the markdown's `Message N`), `subject`, `from`, `date`, `message_id`, `in_reply_to`, `references` |
+| `chapters` | One per chapter (EPUB spine document), in reading order, empty ones included: `number`, `href` (its path in the package), `navigation: true` for the book's own table of contents |
+| `slides` | One per slide, in order, empty slides included: `number`, `title`, `hidden: true` when the slide is hidden from the slide show (its content is still in `blocks`), `section`, `notes` (speaker notes, one line per paragraph) |
+
+A presentation's slide facts live in `slides`, not in the body. This is
+`corpus_notes.pptx` in full, minus `metadata`:
+
+```json
+{
+  "blocks": [
+    { "type": "heading", "id": 0, "location": { "slide": 1, "shape": 1 }, "level": 1, "text": "Slide with speaker notes" },
+    { "type": "heading", "id": 1, "location": { "slide": 2, "shape": 1 }, "level": 1, "text": "Second slide" }
+  ],
+  "annotations": {
+    "slides": [
+      { "number": 1, "title": "Slide with speaker notes", "notes": "First slide notes: remember the intro." },
+      { "number": 2, "title": "Second slide", "notes": "Second slide notes:\nline two of notes." }
+    ]
+  }
+}
+```
+
+## Metadata
+
+The file's properties, as its authoring application recorded them:
+
+| Key | |
+| --- | --- |
+| `title`, `subject`, `author`, `description`, `category`, `language` | strings |
+| `keywords` | list of strings |
+| `created`, `modified`, `last_modified_by`, `revision` | as recorded |
+| `application`, `company`, `template` | strings |
+| `stats` | counts the application saved — `pages`, `words`, `characters`, … These are the authoring tool's figures, reported as-is, not recomputed. |
+| `custom` | the document's custom properties, typed as stored |
+
+A PowerPoint file's, and an Excel workbook's (`.xlsx`, `.xlsm`, `.xlsb`,
+`.xltx`, `.xltm`), come from the same package properties as a Word file's.
+`.xls` and `.ods` properties are not read yet. A CSV/TSV file has none; its
+detected delimiter is `custom.delimiter`.
+
+An HTML page's come from its `<head>`: `<title>`, `<html lang>`, and
+`<meta name="author" | "description" | "keywords">`. An EPUB's come from its
+package document: `title`, `author` (the first creator), `language`,
+`keywords` (the subjects), and in `custom` every Dublin Core list as written
+(`creators`, `identifiers`, `publishers`, `contributors`, `subjects`,
+`languages`), plus `identifier`, `epub_version`, the book's `toc` and any
+`skipped_spine_items`.
+
+For a PDF these come from the document information dictionary (`/Info`):
+`Title`, `Author`, `Subject`, `Keywords`, `Creator` → `application`,
+`CreationDate` / `ModDate` → `created` / `modified` (ISO 8601, at the precision
+and with the time zone the file gives), `Producer` → `custom.producer`, and any
+other key into `custom` as written — and from the XMP metadata stream
+(`dc:title`, `dc:creator`, `xmp:CreateDate`, …). Where both say something, XMP
+wins unless `/Info` was saved later than the XMP stream's date stamp, as
+ISO 32000-1 §14.3.2 specifies; the other source fills whatever the winner
+lacks. `language` is the document's `/Lang`.
+
+## Chunk it yourself
+
+`chunk_document` / `chunkDocument` chunk a document with the same modes and
+parameters as `get_chunks`, and `render_markdown` / `renderMarkdown` give its
+Markdown. For an unedited document both equal what the file gives, with these
+exceptions:
+
+- **PDF, `default` mode**: `get_chunks` ranks headings page by page there, and
+  the JSON ranks them across the document.
+- **Word**: a table nested in a cell moves to the end of that cell's text; a
+  heading with its own list number loses the number in some modes; a list item
+  holding only a chart appears in `default` and `structural`.
+- **A text file that is only whitespace** gives empty markdown.
+
+Edit
+the blocks first and the output follows the edit: drop a section, reorder
+blocks, rewrite a paragraph.
+
+```python
+from py_chunks import get_json, chunk_document, get_chunks
+
+doc = get_json("form_template.docx")
+assert chunk_document(doc, mode="section") == get_chunks("form_template.docx", mode="section")
+
+# Drop a section: its heading and every block under it.
+drop = {b["id"] for b in doc["blocks"] if b["type"] == "heading" and b["text"].startswith("Section 4")}
+doc["blocks"] = [b for b in doc["blocks"] if b["id"] not in drop and not drop & set(b.get("heading_path", []))]
+
+chunks = chunk_document(doc, mode="section")   # 5 chunks before, 4 now
+```
+
+Or skip the engine's modes and group blocks yourself. `heading_path` says
+which section a block belongs to, and `location` says where it sits (page,
+slide, sheet, chapter):
+
+```python
+def text(b):
+    if b["type"] == "table":
+        return "\n".join(" | ".join(c["text"] for c in r["cells"]) for r in b["rows"])
+    if b["type"] == "list":
+        return "\n".join(i["text"] for i in b["items"])
+    return b.get("text", "")
+
+# One chunk per heading: the heading and every block under it.
+groups = {}
+for b in doc["blocks"]:
+    owner = b["id"] if b["type"] == "heading" else (b.get("heading_path") or [None])[-1]
+    groups.setdefault(owner, []).append(text(b))
+chunks = ["\n\n".join(parts) for parts in groups.values()]
+```
+
+Two rules when editing:
+
+- **Remove `source` from a block you change.** In Markdown, plain text and
+  the formats read through Markdown, `source` is the block as written, and it
+  is what gets chunked. A block without one is rendered from its fields.
+- **Keep the document's `format`.** It selects which engine chunks the
+  document, so a Word document stays `"docx"`.
+
+### From a chunk back to its blocks
+
+Every text chunk's `blocks` metadata lists the ids of the top-level blocks its
+text came from, so a search hit leads back to the page it is on, or to a table's
+real cells. This is the merged-cell table from `tables.docx` again:
+
+<LangCode id="chunkToBlocks" />
+
+The chunk's text repeats *Engineering* on three rows, as Markdown must. The
+block has it once, with its `rowspan`.
+
+Chunks from `get_chunks` on the same file carry the same kind of ids, so they
+can be looked up in its `get_json` output too. Chunks of an edited document use
+that document's ids: after the section is dropped in the first example above,
+the four remaining chunks still list the ids their blocks had before. A list or
+table counts as one block, so the ids of list items do not appear. The full
+rules are in
+[Metadata Reference](/docs/metadata-reference#blocks-which-json-blocks-a-chunk-came-from).
+
+## What to know
+
+**PDF**
+
+- **A PDF has no headings, lists or tables of its own** — only text placed on
+  a page. The engine infers them: headings from type size, ranked across the
+  whole document (the same reading `get_markdown` uses); list items from their
+  markers; tables from text aligned in columns. The JSON reports what it
+  inferred. Table cells carry text only — no spans, no merges, no header flag.
+- **A byline set as columns** (authors side by side, emails underneath) is one
+  paragraph with one line per author, not a table.
+- **Images** carry the name `list_images` publishes them under
+  (`image_p3_1.png` — page, then order on the page) and no `alt`: a PDF image
+  has no alternative text unless the file is tagged, which is not read yet.
+- **A PDF with no extractable text** (a scan) raises the same error as
+  `get_markdown`; the JSON never stands in page images for content.
+
+**PowerPoint**
+
+- **Each slide's title is a level-1 heading**, placed first among the slide's
+  blocks: the first title placeholder that has text. Everything else on the
+  slide follows in drawing order and carries that heading in `heading_path`.
+  A slide with no title has no heading, and its blocks have no `heading_path`.
+- **A paragraph is a list item exactly when `get_markdown` lists it**: it has
+  a bullet, or sits in a body text box without turning its bullet off. List
+  items carry no `marker`; PowerPoint numbers them when it draws the slide.
+- **SmartArt and charts come after the rest of the slide**, as `drawing`
+  blocks, which is also where chunks and markdown put them. A chart's
+  `drawing` holds its data as a table (first row the header) and has no `alt`
+  yet: chart titles are not read. This is `corpus_smartart.pptx`'s one slide:
+
+  ```json
+  { "type": "list", "id": 0, "location": { "slide": 1, "shape": 1 }, "ordered": false, "items": [{ "level": 0, "text": "SmartArt below", "id": 1, "location": { "slide": 1, "shape": 1 } }] },
+  { "type": "drawing", "id": 2, "location": { "slide": 1 }, "blocks": [
+    { "type": "paragraph", "id": 3, "location": { "slide": 1 }, "text": "Alpha step" },
+    { "type": "paragraph", "id": 4, "location": { "slide": 1 }, "text": "Beta step" }
+  ] }
+  ```
+- **Merged table cells** are one cell with `colspan` / `rowspan`. Table cells
+  carry text only, with no spans.
+- **Not reported:** slide layouts and masters (their placeholder prompts),
+  comments, animations, and embedded objects. A presentation has no
+  `pagination`: slides are not pages.
+
+**Spreadsheets**
+
+- **A sheet is one `table` block**: the whole grid calamine reads, from its
+  first used cell to its last (`location.range`). The table's `id` is the
+  sheet's position in the workbook, counted from 0. A sheet with no cells has
+  no block, so its id is skipped, but it still has its record in
+  `annotations.sheets`. Pictures come after all the tables, as `image` blocks
+  whose `location.sheet` names their sheet. This is `derived_named_region.ods`
+  in full, minus `metadata`:
+
+  ```json
+  {
+    "blocks": [
+      { "type": "table", "id": 0, "location": { "sheet": "Sheet1", "range": "A1:C4" }, "rows": [
+        { "cells": [{ "text": "Region" }, { "text": "Quarter" }, { "text": "Revenue" }], "header": true },
+        { "cells": [{ "text": "North" }, { "text": "Q1" }, { "text": "125000", "type": "number" }] },
+        { "cells": [{ "text": "South" }, { "text": "Q1" }, { "text": "98000", "type": "number" }] },
+        { "cells": [{ "text": "East" }, { "text": "Q1" }, { "text": "143500", "type": "number" }] }
+      ] }
+    ],
+    "annotations": { "sheets": [{ "name": "Sheet1", "named_ranges": [{ "name": "SALES", "range": "A1:C4" }] }] }
+  }
+  ```
+- **`text` is what the chunks show**: numbers at Excel's 15 significant
+  digits, dates as `YYYY-MM-DD HH:MM:SS`, errors as `#REF!`, booleans as
+  `true` / `false`. A cell's `type` says which of these it is. It is omitted
+  on text and on an empty cell, so `"type": "string"` appears only on a cell
+  that holds an empty string, which is not the same as an empty cell.
+- **Rows end at their last used cell**: trailing empty cells are left out, and
+  `location.range` gives the full width.
+- **`header: true`** marks the row the engine takes as the header: the first
+  non-empty row, when it is all text or a number followed by text. This is
+  inferred, as PDF headings are.
+- **Merged cells** are not reported: each cell is reported as the file stores
+  it.
+- **One `table` per sheet.** If you edit the JSON, keep it that way, and widen
+  `location.range` when you add rows: rows outside it are left out.
+
+**CSV / TSV**
+
+- **One `table` block of the records as parsed**: rows keep their own length,
+  and empty rows are kept. The first row has `header: true` when the engine
+  judges it to be a header. Cells carry text only.
+
+**HTML and EPUB**
+
+- **Blocks are what the engine's HTML reader finds**: headings `<h1>`–`<h6>`,
+  paragraphs, code, lists and tables, in document order. Scripts, styles,
+  `<noscript>`, `<svg>` and `<canvas>` are skipped. Navigation menus are kept,
+  as ordinary text. List items and table cells are text only, so nested lists
+  come out flat and there is no header flag.
+- **Table rows line up by column**: an empty cell keeps its place, and a cell
+  covered by a `colspan` or `rowspan` is an empty one. Columns with no text at
+  all are left out.
+- **Images are not blocks yet**: `list_images` still finds them.
+- **An EPUB is its chapters in reading order**: each spine document's blocks
+  carry `location.chapter`, and each chapter starts its own heading outline.
+
+**Markdown and plain text**
+
+- **Blocks are what the engine's reader finds**: ATX and setext headings,
+  paragraphs, fenced code, lists and pipe tables in Markdown; paragraphs
+  split on blank lines, setext and all-caps headings, lists, tables and
+  code in plain text. Fields are cleaned for reading: heading text without
+  `#`, list items without markers, inline markup stripped.
+- **`source` keeps the file exactly**: the blocks' sources joined are the
+  body, so chunks and markdown from the JSON equal the file's. A file that is
+  only whitespace has no blocks, so its markdown (that whitespace) is not
+  kept.
+- **Markdown front matter** (`---` … `---`) is not body. Its `title`,
+  `author`, `description` and `tags` / `keywords` lines fill `metadata`.
+
+**Email, OpenDocument, RTF, notebooks and JSON**
+
+- **These formats are read into Markdown first**, and they are chunked from
+  that Markdown. The blocks are that Markdown's blocks, built as for `.md`,
+  `source` included, so chunks and markdown from the JSON equal the file's.
+- **`metadata.custom` is the format's `document_metadata`**, exactly as each
+  chunk reports it: a message's headers, an ODF file's properties, a
+  notebook's kernel, a JSON file's record count. Where those keys mean a
+  common property (`title` / `subject`, `author` / `creator` / `from`,
+  `language`, `created` / `date`, `modified`), it is also typed.
+- **JSON / JSON Lines**: each block's `location.record` is the record it was
+  rendered from. That is what a chunk's `record_range` is computed from.
+- **`.odp`**: each block's `location.slide` is its slide. Slides start with a
+  level-2 heading, `Slide N`.
+- **Images** are not blocks in Markdown, notebooks and `.odp`: a picture's
+  alternative text stays in the text, as `[Image: …]`.
+- **`.mbox`**: each block's `location.message` is its message, and
+  `annotations.messages` holds each message's headers. Each
+  chunk's `message_*` metadata comes from there.
+
+**Legacy `.doc` and `.ppt`**
+
+- **Blocks are the paragraphs the binary reader finds**: headings,
+  paragraphs, list items (grouped into lists, with their depth) and tables
+  (each row with its own cells). A `.doc` page break is a `page_break`
+  block.
+- **`.doc` blocks carry `location.page`** (hard page breaks only: Word does
+  not store its layout). **`.ppt` blocks carry `location.slide`** (a slide's title is a level-2
+  heading), and
+  `annotations.slides` has one record per live slide.
+- **A table's `source`** is the engine's pipe table for it, which is what
+  its chunks contain.
+- **`metadata.custom.source`** is the file's name, which every `.doc` / `.ppt`
+  chunk reports as `source`. Document properties are not read yet.
+
+**Word**
+
+- **Tracked changes** are reported with the changes accepted: inserted text
+  is included and deleted text is not. Who made each change is not reported.
+- **Ruby text** (furigana) is not reported; the base text is.
+- **Indentation** is not reported. List nesting comes from the list level,
+  not from how far a paragraph is indented.
+- **Text in headers and footers** is joined run by run with a space, so a word
+  split across differently formatted runs can gain a space there. Body text
+  does not have this problem.

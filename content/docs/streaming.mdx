@@ -116,11 +116,17 @@ versions. Do **not** use it to survive a file that would OOM `getChunks`.
 
 <Callout title="Guaranteed">
   Streaming output equals the batch call for every format and every supported
-  mode — `list(stream_chunks(...)) == get_chunks(...)`, content and metadata.
+  mode — `list(stream_chunks(...)) == get_chunks(...)`, content and metadata —
+  with one exception. A PDF streamed in `default` mode from Python or Rust
+  leaves out the [`blocks`](/docs/metadata-reference#blocks-which-json-blocks-a-chunk-came-from)
+  key: that stream reads a page at a time, and block ids depend on the type
+  sizes of the whole document. Everything else in those chunks is equal, and
+  the other PDF modes stream `blocks` as usual.
   This is enforced by dedicated parity tests
   (`stream_matches_batch_for_every_mode` in the engine's `pdf_stream` and
   `xlsx_stream` suites) precisely because the two paths are different code.
-  Spot-checked live across md/pdf/csv/xlsx/docx: equal every time.
+  Spot-checked live across md/csv/xlsx/docx, and pdf apart from that key: equal
+  every time.
 </Callout>
 
 ## Per-language shape

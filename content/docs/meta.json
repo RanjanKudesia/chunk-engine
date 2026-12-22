@@ -10,6 +10,7 @@
     "input-sources",
     "chunking-modes",
     "output-schema",
+    "structured-json",
     "supported-formats",
     "streaming",
     "framework-integration",

@@ -44,6 +44,47 @@ function getMarkdown(
 ): Promise<MarkdownWithImages>;
 ```
 
+### getJson
+
+```ts
+function getJson(
+  source: ChunkSource,
+  opts?: { filename?: string },
+): Promise<StructuredDocument>;
+```
+
+The [structured document](/docs/structured-json), fully typed —
+`StructuredDocument`, `Block`, `Cell`, `Span`, `Comment` and the rest are
+exported, and `Block` is a union discriminated on `type`. Every format
+`getChunks` reads; any other extension rejects with `ChunkError`
+`kind: "unsupported"`, an unparseable file with `kind: "parse"`.
+
+### chunkDocument
+
+```ts
+function chunkDocument(
+  doc: StructuredDocument | string,
+  opts?: Omit<ChunkOptions, "filename" | "listImages">,
+): Promise<Chunk[]>;
+```
+
+Chunks a structured document — `getJson`'s object, or its JSON text — with
+the modes and options of `getChunks`. For an unedited document the chunks are
+the ones `getChunks` returns for the file (a PDF in `default` mode can differ);
+edit the blocks first and the chunks follow the edit. Each chunk's `blocks`
+metadata holds ids from the document you passed. A document that is not `chunk-engine/document@1`
+rejects with `kind: "parse"`. See
+[Chunk it yourself](/docs/structured-json#chunk-it-yourself).
+
+### renderMarkdown
+
+```ts
+function renderMarkdown(doc: StructuredDocument | string): Promise<string>;
+```
+
+The document's Markdown — for an unedited one, what `getMarkdown` returns for
+the file.
+
 ### streamChunks
 
 ```ts
@@ -125,8 +166,9 @@ chunks would smear `contentType` and structural metadata), and overlapped parts
 still respect the budget — the shared tail is trimmed until the joined part
 fits, because tokenisation is not additive across a join.
 
-Split chunks gain `fit_part` / `fit_total` in their metadata. The input is never
-mutated. Bad arguments — a budget below 1, a negative `minTokens`, a
+Split chunks gain `fit_part` / `fit_total` in their metadata, and each part
+keeps the whole chunk's `blocks`. A merged chunk's `blocks` lists both sides',
+whatever `mergeMetadata` says. The input is never mutated. Bad arguments — a budget below 1, a negative `minTokens`, a
 non-function `counter`, an `overlap` at or above the budget, or an unrecognised
 `split` / `merge` / `mergeMetadata` / `oversize` — throw `ChunkError` with
 `kind: "invalid-arg"`.

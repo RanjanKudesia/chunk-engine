@@ -467,18 +467,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     "content": "A naive character splitter cuts mid-sentence and mid-table. The retrieved\\npassage then answers half a question, and the model fills in the rest. Keeping\\na table whole costs nothing at index time and saves a wrong answer at query\\ntime.",
     "content_type": "semantic",
     "metadata": {
-        "avg_block_length": 234,
+        "section_heading": "Why structure matters",
+        "heading_path": ["Chunking Notes", "Why structure matters"],
+        "section_level": 2,
+        "paragraph_count": 1,
         "block_types": ["paragraph"],
+        "merge_reasons": [],
+        "primary_merge_reason": "initial",
+        "has_list": False,
+        "keyword_density": 0.6,
+        "avg_block_length": 234,
         "chunk_index": 3,
         "document_metadata": {"source_type": "md", "total_input_blocks": 7},
-        "has_list": False,
-        "heading_path": ["Chunking Notes", "Why structure matters"],
-        "keyword_density": 0.6,
-        "merge_reasons": [],
-        "paragraph_count": 1,
-        "primary_merge_reason": "initial",
-        "section_heading": "Why structure matters",
-        "section_level": 2,
+        "blocks": [3],
     },
 }`,
     },
@@ -492,18 +493,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
   content: "A naive character splitter cuts mid-sentence and mid-table. The retrieved\\npassage then answers half a question, and the model fills in the rest. Keeping\\na table whole costs nothing at index time and saves a wrong answer at query\\ntime.",
   contentType: "semantic",
   metadata: {
-    avg_block_length: 234,
+    section_heading: "Why structure matters",
+    heading_path: ["Chunking Notes", "Why structure matters"],
+    section_level: 2,
+    paragraph_count: 1,
     block_types: ["paragraph"],
+    merge_reasons: [],
+    primary_merge_reason: "initial",
+    has_list: false,
+    keyword_density: 0.6,
+    avg_block_length: 234,
     chunk_index: 3,
     document_metadata: { source_type: "md", total_input_blocks: 7 },
-    has_list: false,
-    heading_path: ["Chunking Notes", "Why structure matters"],
-    keyword_density: 0.6,
-    merge_reasons: [],
-    paragraph_count: 1,
-    primary_merge_reason: "initial",
-    section_heading: "Why structure matters",
-    section_level: 2,
+    blocks: [3],
   },
 }`,
     },
@@ -523,26 +525,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 //   "content": "A naive character splitter cuts mid-sentence and mid-table. The retrieved\\npassage then answers half a question, and the model fills in the rest. Keeping\\na table whole costs nothing at index time and saves a wrong answer at query\\ntime.",
 //   "content_type": "semantic",
 //   "metadata": {
-//     "avg_block_length": 234,
+//     "section_heading": "Why structure matters",
+//     "heading_path": [
+//       "Chunking Notes",
+//       "Why structure matters"
+//     ],
+//     "section_level": 2,
+//     "paragraph_count": 1,
 //     "block_types": [
 //       "paragraph"
 //     ],
+//     "merge_reasons": [],
+//     "primary_merge_reason": "initial",
+//     "has_list": false,
+//     "keyword_density": 0.6,
+//     "avg_block_length": 234,
 //     "chunk_index": 3,
 //     "document_metadata": {
 //       "source_type": "md",
 //       "total_input_blocks": 7
 //     },
-//     "has_list": false,
-//     "heading_path": [
-//       "Chunking Notes",
-//       "Why structure matters"
-//     ],
-//     "keyword_density": 0.6,
-//     "merge_reasons": [],
-//     "paragraph_count": 1,
-//     "primary_merge_reason": "initial",
-//     "section_heading": "Why structure matters",
-//     "section_level": 2
+//     "blocks": [
+//       3
+//     ]
 //   }
 // }`,
     },
@@ -1141,6 +1146,118 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     },
   },
 
+  // ── Structured JSON (get_json) ───────────────────────────────────────────
+  // Each dialect was run against test_files/docx/tables.docx and
+  // corpus_comments.docx before publishing.
+  structuredJson: {
+    py: {
+      filename: "structured.py",
+      code: `from py_chunks import get_json
+
+doc = get_json("report.docx")            # -> dict, schema "chunk-engine/document@1"
+
+for block in doc["blocks"]:
+    if block["type"] == "heading":
+        print("#" * block["level"], block["text"])
+    elif block["type"] == "table":
+        for row in block["rows"]:
+            # A merged cell appears once, carrying rowspan / colspan.
+            print([cell["text"] for cell in row["cells"]])
+
+# Comments, footnotes, headers and footers point back at block ids.
+for c in doc.get("annotations", {}).get("comments", []):
+    print(c.get("author"), c["text"], "reply to:", c.get("parent"))`,
+    },
+    js: {
+      filename: "structured.ts",
+      code: `import { getJson, type StructuredDocument } from "js-chunks";
+
+const doc: StructuredDocument = await getJson("./report.docx");
+
+for (const block of doc.blocks) {
+  if (block.type === "heading") console.log("#".repeat(block.level), block.text);
+  if (block.type === "table") {
+    // A merged cell appears once, carrying rowspan / colspan.
+    for (const row of block.rows) console.log(row.cells.map((c) => c.text));
+  }
+}
+
+for (const c of doc.annotations?.comments ?? []) {
+  console.log(c.author, c.text, "reply to:", c.parent);
+}`,
+    },
+    rs: {
+      filename: "main.rs",
+      code: `// Cargo.toml: rs-chunks, serde_json
+use chunks_rs::get_json;
+use serde_json::Value;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let doc: Value = serde_json::from_str(&get_json("report.docx")?)?;
+
+    for block in doc["blocks"].as_array().into_iter().flatten() {
+        match block["type"].as_str() {
+            Some("heading") => println!("{}", block["text"].as_str().unwrap_or("")),
+            Some("table") => {
+                for row in block["rows"].as_array().into_iter().flatten() {
+                    let cells: Vec<&str> = row["cells"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|c| c["text"].as_str())
+                        .collect();
+                    println!("{cells:?}");
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}`,
+    },
+  },
+
+  chunkToBlocks: {
+    py: {
+      filename: "chunk_to_blocks.py",
+      code: `from py_chunks import get_json, chunk_document
+
+doc = get_json("tables.docx")
+blocks = {b["id"]: b for b in doc["blocks"]}
+
+chunk = chunk_document(doc, mode="section")[2]
+for block_id in chunk["metadata"]["blocks"]:    # [5, 6, 7]
+    block = blocks[block_id]
+    print(block_id, block["type"], block["location"])
+# 5 heading {'page': 1}
+# 6 paragraph {'page': 1}
+# 7 table {'page': 1}
+
+print(blocks[7]["rows"][1]["cells"][0])
+# {'text': 'Engineering', 'rowspan': 3}`,
+    },
+    js: {
+      filename: "chunk-to-blocks.ts",
+      code: `import { getJson, chunkDocument } from "js-chunks";
+
+const doc = await getJson("./tables.docx");
+const blocks = new Map(doc.blocks.map((b) => [b.id, b]));
+
+const chunk = (await chunkDocument(doc, { mode: "section" }))[2];
+for (const id of chunk.metadata.blocks as number[]) {   // [5, 6, 7]
+  const block = blocks.get(id)!;
+  console.log(id, block.type, block.location);
+}
+// 5 heading { page: 1 }
+// 6 paragraph { page: 1 }
+// 7 table { page: 1 }
+
+const table = blocks.get(7)!;
+if (table.type === "table") console.log(table.rows[1].cells[0]);
+// { text: 'Engineering', rowspan: 3 }`,
+    },
+  },
+
   images: {
     py: {
       filename: "images.py",
@@ -1346,16 +1463,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
       code: `from py_chunks import get_chunks
 
 # DOCX is one of the few formats whose page_aware chunks carry a real
-# page_number. page_break_type says where each boundary came from.
+# page_number. page_break_type says what ended each page.
 for c in get_chunks("all_round.docx", mode="page_aware"):
     m = c["metadata"]
     print(c["content_type"], "| page", m["page_number"], "|", m["page_break_type"])
 
-# page_aware | page 1 | explicit    <- <w:br w:type="page"/> in the file
-# page_aware | page 2 | rendered    <- <w:lastRenderedPageBreak/> hint
-# page_aware | page 3 | section     <- <w:sectPr> boundary
-# page_aware | page 4 | rendered
-# page_aware | page 5 | estimated   <- no marker; paragraphs_per_page fallback`,
+# page_aware | page 1 | explicit    <- ended by <w:br w:type="page"/>
+# page_aware | page 2 | rendered    <- ended where Word's saved layout broke the page
+# page_aware | page 3 | estimated   <- the last page: nothing ends it`,
     },
     js: {
       filename: "page-aware-docx.ts",
@@ -1368,9 +1483,7 @@ for (const c of await getChunks("./all_round.docx", { mode: "page_aware" })) {
 
 // page_aware | page 1 | explicit
 // page_aware | page 2 | rendered
-// page_aware | page 3 | section
-// page_aware | page 4 | rendered
-// page_aware | page 5 | estimated
+// page_aware | page 3 | estimated
 
 // On a PDF the same loop prints \`undefined\` for every page_number —
 // PDF page_aware does not emit that key at all.`,
@@ -1389,9 +1502,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 // page_aware | page 1 | "explicit"
 // page_aware | page 2 | "rendered"
-// page_aware | page 3 | "section"
-// page_aware | page 4 | "rendered"
-// page_aware | page 5 | "estimated"`,
+// page_aware | page 3 | "estimated"`,
     },
   },
 

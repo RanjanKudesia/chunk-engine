@@ -4,9 +4,10 @@ import * as React from "react";
 import { ShieldCheck } from "lucide-react";
 import "@js-preview/excel/lib/index.css";
 
-import { playgroundExts, modesFor, type Method } from "@/data/playground";
+import { jsonExts, playgroundExts, modesFor, type Method } from "@/data/playground";
 import * as engine from "@/lib/playground/engine";
 import { useDocumentMarkdown } from "@/lib/playground/use-document-markdown";
+import { useDocumentJson } from "@/lib/playground/use-document-json";
 import { useRenderedDocument } from "@/lib/playground/use-rendered-document";
 import { useChunkRun } from "@/lib/playground/use-chunk-run";
 import { useTokenBudget } from "@/lib/playground/use-token-budget";
@@ -42,6 +43,7 @@ export function PlaygroundClient() {
   const pptxHostRef = React.useRef<HTMLDivElement>(null);
   const xlsxHostRef = React.useRef<HTMLDivElement>(null);
   const markdownRef = React.useRef<HTMLDivElement>(null);
+  const jsonRef = React.useRef<HTMLDivElement>(null);
 
   // Preload the WASM engine once.
   React.useEffect(() => {
@@ -76,6 +78,9 @@ export function PlaygroundClient() {
   const onSelectExt = React.useCallback((next: string) => {
     setExt(next);
     setMode(modesFor(next)[0]); // keep the selected mode valid for the new family
+    // getJson exists only for the Word family; fall back rather than error.
+    setMethod((m) => (m === "json" && !jsonExts.includes(next) ? "chunks" : m));
+    setLeftView((v) => (v === "json" && !jsonExts.includes(next) ? "document" : v));
   }, []);
 
   const onUpload = React.useCallback(
@@ -94,6 +99,7 @@ export function PlaygroundClient() {
   );
 
   const docHtml = useDocumentMarkdown(file);
+  const docJson = useDocumentJson(file, leftView === "json");
   const rendered = useRenderedDocument({
     ext,
     file,
@@ -112,8 +118,9 @@ export function PlaygroundClient() {
   const budgeted = useTokenBudget(chunks, tokenBudget);
   // Highlighting maps a chunk back to the source document, which only the
   // engine's own chunks can do — a re-fitted part is a slice of one of them.
-  const { activeIdx, setHovered, selectChunk } = useChunkHighlight({
+  const { activeIdx, setHovered, selectChunk, blockLinks } = useChunkHighlight({
     markdownRef,
+    jsonRef,
     docHtml,
     chunks,
     leftView,
@@ -154,7 +161,7 @@ export function PlaygroundClient() {
           status={budgeted.status}
           loading={budgeted.loading}
           error={budgeted.error}
-          disabled={method === "markdown"}
+          disabled={method === "markdown" || method === "json"}
         />
       </ConfigPanel>
 
@@ -166,12 +173,15 @@ export function PlaygroundClient() {
           leftView={leftView}
           setLeftView={setLeftView}
           docHtml={docHtml}
+          docJson={docJson}
           rendered={rendered}
           leftScrollRef={leftScrollRef}
           docxRef={docxRef}
           pptxHostRef={pptxHostRef}
           xlsxHostRef={xlsxHostRef}
           markdownRef={markdownRef}
+          jsonRef={jsonRef}
+          blockLinks={budgetOn || method === "markdown" || method === "json" ? null : blockLinks}
         />
         <OutputPane
           method={method}

@@ -78,7 +78,7 @@ something the engine can take, and turn the result back into a native shape.
    stops there — it performs no routing at all. Python is split: a *path* goes
    through a Python-level routing table, and *bytes* go straight into the
    engine's dispatch. Rust callers are already holding a path or a slice.
-2. **Enter dispatch behind a panic boundary.** All six public dispatch
+2. **Enter dispatch behind a panic boundary.** All eight public dispatch
    functions wrap the parse in `catch_unwind`. A panic anywhere in the engine,
    or in a third-party parser reached from it, becomes
    `ChunkError::Parse("internal parser panic: …")` instead of unwinding into

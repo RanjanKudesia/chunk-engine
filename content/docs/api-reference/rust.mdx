@@ -1,6 +1,6 @@
 ---
 title: Rust — rs-chunks
-description: The crate's public surface — six dispatch functions, four types, and the per-format facade that exposes everything the dispatch layer cannot.
+description: The crate's public surface — ten dispatch functions, the core types, and the per-format facade that exposes everything the dispatch layer cannot.
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
@@ -16,20 +16,24 @@ It is the engine itself: py-chunks and js-chunks are bindings over this code.
 ## Crate root
 
 ```rust
-pub use chunk::Chunk;
+pub use chunk::{Chunk, ChunksWithImages, ExtractedImage, ExtractedImages, MarkdownWithImages};
 pub use dispatch::{
-    get_chunks, get_chunks_from_bytes, get_chunks_with_images_from_bytes, get_markdown,
-    get_markdown_from_bytes, get_markdown_with_images_from_bytes,
+    chunk_document, get_chunks, get_chunks_from_bytes, get_chunks_with_images_from_bytes, get_json,
+    get_json_from_bytes, get_markdown, get_markdown_from_bytes,
+    get_markdown_with_images_from_bytes, render_markdown, JSON_FORMATS,
 };
+pub use document::Document;
 pub use error::{ChunkError, Result};
 pub use options::{ChunkMode, ChunkOptions};
 ```
 
-Plus the public modules `chunk`, `dispatch`, `error`, `formats`, `options`.
+Plus the public modules `chunk`, `dispatch`, `document`, `error`, `formats`,
+`options`. `document` holds the typed structure behind `get_json`.
 
-## The six dispatch functions
+## The ten dispatch functions
 
-Every one of them routes on the file extension and runs the parse behind a
+Every one of them routes on the extension (the last two on the document's
+`format`) and runs the parse behind a
 panic boundary — a panic anywhere in the engine or a third-party parser comes
 back as `Err(ChunkError::Parse(..))` rather than unwinding into your code.
 
@@ -71,7 +75,37 @@ pub fn get_markdown_with_images_from_bytes(
     data: &[u8],
     filename: &str,
 ) -> Result<(String, Vec<(String, Vec<u8>)>)>;
+
+pub fn get_json(file_path: &str) -> Result<String>;
+
+pub fn get_json_from_bytes(data: &[u8], filename: &str) -> Result<String>;
+
+pub fn chunk_document(
+    json: &str,
+    mode: &str,
+    window_size: usize,
+    overlap: usize,
+    sentences_per_chunk: usize,
+    paragraphs_per_page: usize,
+) -> Result<Vec<Chunk>>;
+
+pub fn render_markdown(json: &str) -> Result<String>;
 ```
+
+`chunk_document` and `render_markdown` take a structured document — `get_json`
+output, edited or not. For an unedited one they return what `get_chunks` /
+`get_markdown` return for the file it came from (a PDF in `"default"` mode can
+differ). Each chunk's `blocks` metadata holds ids from the document you passed.
+A string that is not a `chunk-engine/document@1`
+document is `ChunkError::Parse`. See
+[Chunk it yourself](/docs/structured-json#chunk-it-yourself).
+
+`get_json` returns the [structured document](/docs/structured-json) as compact
+JSON. It covers the extensions in `JSON_FORMATS` (`docx`, `docm`, `dotx`,
+`dotm`, `pdf`, `pptx`, `potx`, `potm`, `ppsx`, `ppsm`, `xlsx`, `xls`, `xlsm`,
+`xlsb`, `ods`, `xltx`, `xltm`, `csv`, `tsv`, `html`, `htm`, `epub`, `md`, `txt`, `eml`, `mbox`, `msg`, `odt`, `odp`, `rtf`,
+`ipynb`, `json`, `jsonl`, `ndjson`, `doc`, `ppt`); any other returns
+`ChunkError::Unsupported`.
 
 The arguments are positional and deliberately mirror the Python entry point
 one-for-one; the Python defaults are `("default", 3, 1, 3, 15)`. `filename` is

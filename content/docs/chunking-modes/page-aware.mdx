@@ -32,25 +32,39 @@ A page number is only meaningful if the file records one. Three groups:
   `page_number` key at all**. Verified on `arxiv_1301.3781_word2vec.pdf`
   (12 pages → 41 chunks, zero of them with a page number).
 
-  If you need PDF page citations today, extract per page yourself with
-  `list_images` / the markdown route, or keep your own page offsets. Do not
+  If you need PDF page citations, look the chunk's
+  [`blocks`](/docs/structured-json#from-a-chunk-back-to-its-blocks) up in
+  `get_json`: every PDF block has `location.page`. Do not
   index `chunk["metadata"]["page_number"]` for PDF — the key is not there.
 </Callout>
 
 ## Real input → real output (DOCX)
 
-Run against `all_round.docx`, a five-page Word document, at default parameters:
+Run against `all_round.docx` at default parameters. Word saved this file's
+layout, so the pages are Word's own:
 
 <LangCode id="modePageAwareDocx" />
 
-The `page_break_type` tells you how much to trust each `page_number`:
+Word reports this document as two pages; the third here is its closing
+two-column section — Word marks a column break the same way it marks a page
+break, so multi-column layouts can count one page high.
 
-| Value | Source | Real? |
+**When Word saved the layout** (the file carries `<w:lastRenderedPageBreak/>`),
+each chunk is one of Word's pages: the page number comes from Word's own page
+markers, counted in document order (table cells included), and a page is never
+split by `paragraphs_per_page`. **When it did not** — a file written by a
+library, or with only hard breaks — pages close at the file's break markers and
+otherwise every `paragraphs_per_page` paragraphs.
+
+The `page_break_type` says what ended each page, and so how much to trust its
+`page_number`:
+
+| Value | What ended the page | Real? |
 | --- | --- | --- |
 | `explicit` | `<w:br w:type="page"/>` — an author-inserted hard break | yes |
-| `section` | a `<w:sectPr>` section boundary | yes |
-| `rendered` | `<w:lastRenderedPageBreak/>` — where Word broke the page the last time it laid the document out | yes, as of the last save |
-| `estimated` | no marker in the run; the chunker closed the page after `paragraphs_per_page` paragraphs | **no** — this one is synthesized |
+| `rendered` | where Word broke the page the last time it laid the document out | yes, as of the last save |
+| `section` | a `<w:sectPr>` section boundary (files without a saved layout) | yes |
+| `estimated` | nothing: the last page, or — without a saved layout — the chunker closed the page after `paragraphs_per_page` paragraphs | the last page is real; a closed-by-count page is **synthesized** |
 
 So even within DOCX, a page number is exactly as real as its `page_break_type`.
 
@@ -72,6 +86,9 @@ The "page" the chunker builds differs by family:
 | Markdown, HTML, TXT, PDF, EPUB, RTF, EML/MBOX, MSG, ODT, JSON, IPYNB | markdown block | heading boundaries, else `paragraphs_per_page` blocks |
 | Spreadsheets (XLSX family) | row | whole-sheet regions, capped at 2,000 chars → `content_type: "sheet_region"` |
 | CSV / TSV | row | `paragraphs_per_page` rows per chunk → `content_type: "row_group"` |
+
+A page longer than [6,000 characters](/docs/output-schema#chunk-size) comes out as
+several chunks that share its metadata.
 
 ## Parameters
 

@@ -100,8 +100,10 @@ whatever window contains them. Measured: `prose_heavy.md` → 20 chunks, all
 | `window_size` | `3` | Units per window. Must be &gt; 0. |
 | `overlap` | `1` | Units shared between adjacent windows. Must be &lt; `window_size`. |
 
-PPTX additionally caps window content length as a safety measure and reports
-`truncated: true` on any window it had to cut.
+A window longer than [6,000 characters](/docs/output-schema#chunk-size) comes out
+as several chunks. They share its `window_index` and range; `chunk_index` keeps
+counting. On PPTX, `truncated` is always `false`: earlier releases shortened such
+a window instead.
 
 ## Metadata
 

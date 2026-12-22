@@ -22,6 +22,41 @@ is the newest release; for what a registry is serving right now, check
   files from 0.6.1.
 </Callout>
 
+## 0.7.0
+
+*Released 2026-12-22.* The whole document as structured data, for every format,
+and every chunk linked back to it. Chunk output changes in many formats, so
+re-index your documents after you upgrade.
+
+- **`get_json` / `getJson`** returns headings, paragraphs, lists, tables with
+  merged cells, code, images, comments, footnotes and document properties, with
+  the page, slide, sheet or chapter each came from. The
+  [schema](https://www.chunkengine.dev/schema/document-1.json) is public. See
+  [Structured JSON](/docs/structured-json).
+- **`chunk_document` / `chunkDocument`** and **`render_markdown` /
+  `renderMarkdown`** make chunks and Markdown from that JSON, so you can edit a
+  document first.
+- **`metadata.blocks`** on every text chunk names the JSON blocks it was cut
+  from: go from a search hit back to its table or heading.
+- **No chunk is over 6,000 characters**, in any format or mode. One huge table
+  row, cell or line used to come out as a single chunk. See
+  [Chunk size](/docs/output-schema#chunk-size).
+- **Text is kept as written.** Citations such as `[12]`, `M*A*S*H`,
+  `__init__`, `List<String>` and backslash paths lost characters in e-mails,
+  JSON, RTF, OpenDocument, PDF and HTML.
+- **Word:** no stray spaces inside words, headings defined through styles are
+  headings, lists keep Word's numbers and nesting, page numbers follow Word's
+  saved layout, and sections are no longer cut mid-word.
+- **HTML:** table values stay in their column, and a line break in the source
+  no longer splits a heading or cell. An e-mail with only an HTML body is read
+  the same way.
+- **PowerPoint:** no stray spaces inside words, and long windows are cut into
+  parts instead of shortened, so `truncated` is always `false`.
+- **Images:** every picture in a Word paragraph is returned, and alt text is
+  decoded.
+
+The full list is in each package's `CHANGELOG`.
+
 ## 0.6.4
 
 *Released 2026-09-12.* Token-budget features in the Python and JavaScript
