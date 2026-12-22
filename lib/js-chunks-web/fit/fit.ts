@@ -165,7 +165,9 @@ function mergeMeta(
 ): Record<string, unknown> {
   const merged: Record<string, unknown> = { ...a };
   if (Array.isArray(a.blocks) || Array.isArray(b.blocks)) {
-    const ids = [a.blocks, b.blocks].flatMap((v) => (Array.isArray(v) ? (v as number[]) : []));
+    const ids = [a.blocks, b.blocks].flatMap((v) => 
+      Array.isArray(v) ? (v as number[]).filter(Number.isInteger) : [],
+    );
     merged.blocks = [...new Set(ids)].sort((x, y) => x - y);
   }
   if (how === "first") return merged;

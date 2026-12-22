@@ -376,7 +376,7 @@ how text is grouped, not what is described.
 
 | Format | Keys (all 7 modes), besides [`blocks`](#blocks-which-json-blocks-a-chunk-came-from) |
 | --- | --- |
-| **DOC** | `source` (absolute path), `chunk_index`, `total_chunks`, `paragraph_type` (`heading` / `normal` / `table` / `list_item` / `image`), `heading_level` (1–9 or `null`), `page_number` (`int \| null`), `section_heading`, `section_heading_level`, `heading_path` (`"Chapter > Section"`), `list_level` (0-based, list chunks only), `table_rows` / `table_columns` / `table_cells` (table chunks only). **No `document_metadata`.** |
+| **DOC** | `source` (the file's name), `chunk_index`, `total_chunks`, `paragraph_type` (`heading` / `normal` / `table` / `list_item` / `image`), `heading_level` (1–9 or `null`), `page_number` (`int \| null`), `section_heading`, `section_heading_level`, `heading_path` (`"Chapter > Section"`), `list_level` (0-based, list chunks only), `table_rows` / `table_columns` / `table_cells` (table chunks only). **No `document_metadata`.** |
 | **PPT** | the same, minus `list_level`/`table_*`, plus `slide_number`, `slide_title`, and `page_number` carrying the same value as `slide_number`; `document_metadata` is `{source_type, total_slides}` |
 
 `.doc` `page_number` counts the **hard** page breaks the file declares and is

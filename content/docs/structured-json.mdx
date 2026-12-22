@@ -38,8 +38,7 @@ the same as for `get_markdown`: a path, bytes, or a file-like object.
   `ValueError` (Python) / rejects with `kind: "unsupported"` (JavaScript) /
   returns `ChunkError::Unsupported` (Rust). It never falls back to wrapping the
   markdown in JSON — that would lose exactly the structure this output exists
-  to keep. More formats will fill the same schema as each gains a native
-  builder.
+  to keep.
 </Callout>
 
 ## The shape
@@ -65,7 +64,9 @@ the same as for `get_markdown`: a path, bytes, or a file-like object.
 | `annotations` | only when there are any | Comments, footnotes, endnotes, headers, footers; for a presentation, one record per slide; for a workbook, one record per sheet; for a book, one record per chapter. |
 
 **Absent means unknown, never guessed.** A field the source does not carry is
-omitted — never `null`, never a default. Booleans such as `bold` appear only
+omitted — never `null`, never a default. The one exception is
+`metadata.custom`, which holds a format's own properties exactly as its chunks
+report them, `null` included. Booleans such as `bold` appear only
 when `true`; `colspan` and `rowspan` only when greater than 1.
 
 A JSON Schema for validation is published at
@@ -88,7 +89,8 @@ the library: they can change when the file changes or when you upgrade.
 | `heading` | `level` (1–9), `text`, `spans`, `numbering` — the heading's own number when it is numbered (e.g. `"2."`) |
 | `paragraph` | `text`, `spans` |
 | `list` | `ordered`, `items` — each item has `level`, `text`, `marker`, `spans` and its own `id` |
-| `table` | `rows` → `cells` → `text`, `type`, `spans`, `colspan`, `rowspan`, `blocks` (nested tables, images) |
+| `table` | `rows` → `cells` → `text`, `type`, `colspan`, `rowspan`, `blocks` (nested tables, images) |
+| `code` | `text`, `language` — a code block, or a notebook's code cell |
 | `image` | `alt`, `name` |
 | `drawing` | `alt`, `blocks` — a drawing with no picture behind it: a chart, a shape, SmartArt. `blocks` holds what it contains as content: a chart's data table, SmartArt's text. |
 | `text_box` | `blocks` — content in a text box, kept together |
@@ -100,7 +102,7 @@ Any block may also carry:
 | --- | --- |
 | `heading_path` | Ids of the headings the block sits under, outermost first — its place in the outline. A heading's path holds its ancestors, not itself. Absent before the first heading. |
 | `style` | The source's style name (`"heading 1"`, `"List Number"`). |
-| `location` | `page` (see [Pages](#pages)), and `section` when the document has more than one section. In a presentation: `slide`, and `shape` on text — the text box it came from, counted from 1 in the slide's drawing order, so blocks with the same `slide` and `shape` share one box. In a workbook: `sheet`, and on a sheet's table `range` — the cells it covers, A1-style (`"B5:K200"`). In a book: `chapter`, the spine document it came from, counted from 1. In a JSON / JSON Lines file: `record`, the record it was rendered from, counted from 0. |
+| `location` | `page` (see [Pages](#pages)), and `section` when the document has more than one section. In a presentation: `slide`, and `shape` on text — the text box it came from, counted from 1 in the slide's drawing order, so blocks with the same `slide` and `shape` share one box. In a workbook: `sheet`, and on a sheet's table `range` — the cells it covers, A1-style (`"B5:K200"`). In a book: `chapter`, the spine document it came from, counted from 1. In a JSON / JSON Lines file: `record`, the record it was rendered from, counted from 0. In a mailbox: `message`, counted from 1. |
 | `bookmarks` | Bookmark names anchored in the block. |
 | `comments`, `footnotes`, `endnotes` | Ids into `annotations`. |
 | `control` | A content control wrapping the block: `kind`, `tag`, `label`, and `placeholder: true` when the text is still the control's prompt rather than data. |
@@ -240,7 +242,7 @@ is estimated from those, and `pagination` says which:
 | `basis` | Meaning |
 | --- | --- |
 | `layout` | Word's saved layout markers (plus forced breaks). Closest to what Word showed when the file was last saved. |
-| `breaks` | Only page breaks the author forced — a lower bound. |
+| `breaks` | Only page breaks the author forced — a lower bound. Always the case for `.doc`. |
 | `physical` | The file has real pages (PDF): `page` is the page the block is printed on, and `estimated` is `false`. |
 
 When a file has neither, there is no `pagination` and no block carries a
@@ -343,9 +345,17 @@ lacks. `language` is the document's `/Lang`.
 
 `chunk_document` / `chunkDocument` chunk a document with the same modes and
 parameters as `get_chunks`, and `render_markdown` / `renderMarkdown` give its
-Markdown. For an unedited document both equal what the file gives, with one
-exception: a PDF's `default` chunks can differ, because `get_chunks` ranks
-headings page by page there and the JSON ranks them across the document. Edit
+Markdown. For an unedited document both equal what the file gives, with these
+exceptions:
+
+- **PDF, `default` mode**: `get_chunks` ranks headings page by page there, and
+  the JSON ranks them across the document.
+- **Word**: a table nested in a cell moves to the end of that cell's text; a
+  heading with its own list number loses the number in some modes; a list item
+  holding only a chart appears in `default` and `structural`.
+- **A text file that is only whitespace** gives empty markdown.
+
+Edit
 the blocks first and the output follows the edit: drop a section, reorder
 blocks, rewrite a paragraph.
 
@@ -488,6 +498,8 @@ rules are in
   inferred, as PDF headings are.
 - **Merged cells** are not reported: each cell is reported as the file stores
   it.
+- **One `table` per sheet.** If you edit the JSON, keep it that way, and widen
+  `location.range` when you add rows: rows outside it are left out.
 
 **CSV / TSV**
 
@@ -502,6 +514,9 @@ rules are in
   `<noscript>`, `<svg>` and `<canvas>` are skipped. Navigation menus are kept,
   as ordinary text. List items and table cells are text only, so nested lists
   come out flat and there is no header flag.
+- **Table rows line up by column**: an empty cell keeps its place, and a cell
+  covered by a `colspan` or `rowspan` is an empty one. Columns with no text at
+  all are left out.
 - **Images are not blocks yet**: `list_images` still finds them.
 - **An EPUB is its chapters in reading order**: each spine document's blocks
   carry `location.chapter`, and each chapter starts its own heading outline.
@@ -532,7 +547,12 @@ rules are in
   `language`, `created` / `date`, `modified`), it is also typed.
 - **JSON / JSON Lines**: each block's `location.record` is the record it was
   rendered from. That is what a chunk's `record_range` is computed from.
-- **`.mbox`**: `annotations.messages` holds each message's headers. Each
+- **`.odp`**: each block's `location.slide` is its slide. Slides start with a
+  level-2 heading, `Slide N`.
+- **Images** are not blocks in Markdown, notebooks and `.odp`: a picture's
+  alternative text stays in the text, as `[Image: …]`.
+- **`.mbox`**: each block's `location.message` is its message, and
+  `annotations.messages` holds each message's headers. Each
   chunk's `message_*` metadata comes from there.
 
 **Legacy `.doc` and `.ppt`**
@@ -542,14 +562,13 @@ rules are in
   (each row with its own cells). A `.doc` page break is a `page_break`
   block.
 - **`.doc` blocks carry `location.page`** (hard page breaks only: Word does
-  not store its layout). **`.ppt` blocks carry `location.slide`**, and
+  not store its layout). **`.ppt` blocks carry `location.slide`** (a slide's title is a level-2
+  heading), and
   `annotations.slides` has one record per live slide.
 - **A table's `source`** is the engine's pipe table for it, which is what
   its chunks contain.
-- **`metadata.custom.source`** is the name the file was given, which every
-  `.doc` / `.ppt` chunk reports as `source`. From a path it is the path as
-  passed (Python, Rust) or its file name (JavaScript), as each SDK's
-  `get_chunks` reports it. Document properties are not read yet.
+- **`metadata.custom.source`** is the file's name, which every `.doc` / `.ppt`
+  chunk reports as `source`. Document properties are not read yet.
 
 **Word**
 

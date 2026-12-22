@@ -101,15 +101,16 @@
       "properties": {
         "page": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 1
         },
         "section": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 1,
+          "description": "The section of a Word file that has more than one, from 1."
         },
         "slide": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 1
         },
         "chapter": {
           "type": "integer",
@@ -130,7 +131,8 @@
         },
         "message": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 1,
+          "description": "The message of a mailbox, as annotations.messages numbers it."
         },
         "record": {
           "type": "integer",
@@ -218,12 +220,6 @@
             "error"
           ],
           "description": "What the cell holds when text does not say it; absent on a non-empty string and on an empty cell. Spreadsheets only."
-        },
-        "spans": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/span"
-          }
         },
         "colspan": {
           "type": "integer",
