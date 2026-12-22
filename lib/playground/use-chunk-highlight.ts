@@ -6,26 +6,33 @@ import {
   applyHighlight,
   clearHighlight,
 } from "@/lib/playground/highlight";
+import { blocksOf, createBlockLinks, type BlockLinks } from "@/lib/playground/block-links";
 import type { PlaygroundChunk, LeftView } from "@/components/playground/types";
 
 export interface ChunkHighlight {
   /** The chunk currently highlighted (pinned wins over hovered). */
   activeIdx: number | null;
   setHovered: (i: number | null) => void;
-  /** Pin a chunk (toggle), switch to the markdown view, and scroll to it. */
+  /** Pin a chunk (toggle) and scroll to it: to its blocks when the JSON view
+   * is open, else in the markdown view. */
   selectChunk: (i: number) => void;
+  /** The same link from the JSON view's side. */
+  blockLinks: BlockLinks;
 }
 
-/** Links chunk cards to the continuous markdown: hovering/clicking a chunk
- * highlights (and scrolls to) the block-range it covers. */
+/** Links chunk cards to the document: hovering/clicking a chunk highlights
+ * (and scrolls to) the range it covers in the markdown, and the blocks its
+ * `metadata.blocks` names in the JSON view. */
 export function useChunkHighlight({
   markdownRef,
+  jsonRef,
   docHtml,
   chunks,
   leftView,
   setLeftView,
 }: {
   markdownRef: React.RefObject<HTMLDivElement | null>;
+  jsonRef: React.RefObject<HTMLDivElement | null>;
   docHtml: string;
   chunks: PlaygroundChunk[];
   leftView: LeftView;
@@ -80,13 +87,42 @@ export function useChunkHighlight({
     el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [pinned, leftView, markdownRef]);
 
+  const blockLinks = React.useMemo(
+    () =>
+      createBlockLinks(chunks, (i) => {
+        setPinned(i);
+        document
+          .querySelector(`[data-chunk-index="${i}"]`)
+          ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }),
+    [chunks]
+  );
+
+  React.useEffect(() => {
+    blockLinks.light(activeIdx == null ? [] : blocksOf(chunks[activeIdx]?.metadata));
+  }, [activeIdx, blockLinks, chunks]);
+
+  // Scroll a pinned chunk's first block into view in the JSON view.
+  React.useEffect(() => {
+    if (pinned == null || leftView !== "json") return;
+    const [first] = blocksOf(chunks[pinned]?.metadata);
+    if (first === undefined) return;
+    const block = jsonRef.current?.querySelector(`[data-block-id="${first}"]`);
+    const pane = jsonRef.current?.parentElement;
+    if (!block || !pane) return;
+    // To the top of its own pane, so the blocks after it show too; the page
+    // itself stays where the reader clicked.
+    const top = block.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+    pane.scrollBy({ top: top - 12, behavior: "smooth" });
+  }, [pinned, leftView, chunks, jsonRef]);
+
   const selectChunk = React.useCallback(
     (i: number) => {
       setPinned((prev) => (prev === i ? null : i));
-      setLeftView("markdown");
+      if (leftView !== "json") setLeftView("markdown");
     },
-    [setLeftView]
+    [leftView, setLeftView]
   );
 
-  return { activeIdx, setHovered, selectChunk };
+  return { activeIdx, setHovered, selectChunk, blockLinks };
 }

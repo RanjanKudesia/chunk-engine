@@ -4,6 +4,7 @@ import * as React from "react";
 import { ChevronRight, ImageIcon, MessageSquare } from "lucide-react";
 
 import { blockColor } from "@/data/playground";
+import { BlockLinksContext, useBlockLit } from "@/lib/playground/block-links";
 import type { Block, Span } from "@/lib/playground/document-types";
 import { cn } from "@/lib/utils";
 
@@ -143,13 +144,46 @@ function Pill({ block, label }: { block: Block; label: string }) {
   );
 }
 
+/** The chunks that hold a block; each opens its card. */
+function InChunks({ id }: { id: number }) {
+  const links = React.useContext(BlockLinksContext);
+  const chunks = links?.chunksOf.get(id);
+  if (!links || !chunks) return null;
+  const first = chunks.slice(0, 4);
+  return (
+    <span className="ml-auto flex shrink-0 items-center gap-1 font-mono text-[10px] text-muted-foreground">
+      in
+      {first.map((i) => (
+        <button
+          key={i}
+          type="button"
+          aria-label={`Show chunk ${i}, which holds block ${id}`}
+          onClick={() => links.showChunk(i)}
+          className="rounded bg-surface-2 px-1 py-px transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        >
+          chunk #{i}
+        </button>
+      ))}
+      {chunks.length > first.length ? `+${chunks.length - first.length}` : null}
+    </span>
+  );
+}
+
 function Frame({ block, label, children }: { block: Block; label: string; children?: React.ReactNode }) {
+  const lit = useBlockLit(block.id);
   return (
     <div
-      className="space-y-1.5 rounded-md border border-border/60 bg-surface px-3 py-2"
+      data-block-id={block.id}
+      className={cn(
+        "space-y-1.5 rounded-md border border-border/60 bg-surface px-3 py-2 transition-shadow",
+        lit && "ring-2 ring-brand"
+      )}
       style={{ borderLeftColor: blockColor(block.type), borderLeftWidth: 3 }}
     >
-      <Pill block={block} label={label} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Pill block={block} label={label} />
+        <InChunks id={block.id} />
+      </div>
       {children}
       <MetaToggle label="metadata" value={blockMeta(block)} />
     </div>

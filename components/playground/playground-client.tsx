@@ -43,6 +43,7 @@ export function PlaygroundClient() {
   const pptxHostRef = React.useRef<HTMLDivElement>(null);
   const xlsxHostRef = React.useRef<HTMLDivElement>(null);
   const markdownRef = React.useRef<HTMLDivElement>(null);
+  const jsonRef = React.useRef<HTMLDivElement>(null);
 
   // Preload the WASM engine once.
   React.useEffect(() => {
@@ -117,8 +118,9 @@ export function PlaygroundClient() {
   const budgeted = useTokenBudget(chunks, tokenBudget);
   // Highlighting maps a chunk back to the source document, which only the
   // engine's own chunks can do — a re-fitted part is a slice of one of them.
-  const { activeIdx, setHovered, selectChunk } = useChunkHighlight({
+  const { activeIdx, setHovered, selectChunk, blockLinks } = useChunkHighlight({
     markdownRef,
+    jsonRef,
     docHtml,
     chunks,
     leftView,
@@ -178,6 +180,8 @@ export function PlaygroundClient() {
           pptxHostRef={pptxHostRef}
           xlsxHostRef={xlsxHostRef}
           markdownRef={markdownRef}
+          jsonRef={jsonRef}
+          blockLinks={budgetOn || method === "markdown" || method === "json" ? null : blockLinks}
         />
         <OutputPane
           method={method}

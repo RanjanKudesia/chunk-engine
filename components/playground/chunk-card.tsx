@@ -31,6 +31,7 @@ export function ChunkCard({
 
   return (
     <div
+      data-chunk-index={index}
       onMouseEnter={() => onActivate?.(index)}
       onMouseLeave={() => onLeave?.()}
       onClick={() => onSelect?.(index)}

@@ -11,7 +11,13 @@ import { cn } from "@/lib/utils";
 export function JsonRechunk({ pretty }: { pretty: string }) {
   const [text, setText] = React.useState(pretty);
   const [out, setOut] = React.useState<{ chunks?: PlaygroundChunk[]; markdown?: string; error?: string } | null>(null);
-  React.useEffect(() => setText(pretty), [pretty]);
+  // A new document replaces the edit and what was made from the old one.
+  const [shown, setShown] = React.useState(pretty);
+  if (shown !== pretty) {
+    setShown(pretty);
+    setText(pretty);
+    setOut(null);
+  }
 
   const run = async (what: "chunks" | "markdown") => {
     try {

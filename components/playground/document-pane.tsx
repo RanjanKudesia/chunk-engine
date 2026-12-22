@@ -4,6 +4,7 @@ import * as React from "react";
 import { Plus, Minus } from "lucide-react";
 
 import { jsonExts } from "@/data/playground";
+import { BlockLinksContext, type BlockLinks } from "@/lib/playground/block-links";
 import { cn } from "@/lib/utils";
 import type { PlayFile, LeftView } from "@/components/playground/types";
 import type { RenderedDocument } from "@/lib/playground/use-rendered-document";
@@ -29,6 +30,9 @@ interface DocumentPaneProps {
   pptxHostRef: DivRef;
   xlsxHostRef: DivRef;
   markdownRef: DivRef;
+  jsonRef: DivRef;
+  /** Links the JSON view's blocks to the chunk cards; null while there are none. */
+  blockLinks: BlockLinks | null;
 }
 
 const VIEW_LABEL: Record<LeftView, string> = {
@@ -119,6 +123,8 @@ export function DocumentPane({
   pptxHostRef,
   xlsxHostRef,
   markdownRef,
+  jsonRef,
+  blockLinks,
 }: Readonly<DocumentPaneProps>) {
   const {
     pdfUrl,
@@ -196,11 +202,13 @@ export function DocumentPane({
         </div>
 
         {/* JSON view — the structured document (getJson) for the same file */}
-        <div className={cn("p-4", leftView !== "json" && "hidden")}>
+        <div ref={jsonRef} className={cn("p-4", leftView !== "json" && "hidden")}>
           {docJson.error ? (
             <p className="text-sm text-red-500">{docJson.error}</p>
           ) : docJson.json !== null ? (
-            <JsonView json={docJson.json} doc={jsonDoc} />
+            <BlockLinksContext.Provider value={blockLinks}>
+              <JsonView json={docJson.json} doc={jsonDoc} />
+            </BlockLinksContext.Provider>
           ) : (
             <p className="text-sm text-muted-foreground">Loading…</p>
           )}
