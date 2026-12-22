@@ -127,13 +127,16 @@ export function useRenderedDocument({
     (async () => {
       try {
         const { init } = await import("pptx-preview");
+        const { fillChartColors } = await import("./pptx-chart-colors");
         const width = Math.max(
           320,
           (leftScrollRef.current?.clientWidth ?? 640) - 24
         );
         host.innerHTML = "";
         previewer = init(host, { width, mode: "list" });
-        const ab = new Uint8Array(file.bytes).buffer as ArrayBuffer;
+        const ab = await fillChartColors(
+          new Uint8Array(file.bytes).buffer as ArrayBuffer
+        );
         if (cancelled) return;
         await previewer.preview(ab);
       } catch {
