@@ -467,18 +467,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     "content": "A naive character splitter cuts mid-sentence and mid-table. The retrieved\\npassage then answers half a question, and the model fills in the rest. Keeping\\na table whole costs nothing at index time and saves a wrong answer at query\\ntime.",
     "content_type": "semantic",
     "metadata": {
-        "avg_block_length": 234,
+        "section_heading": "Why structure matters",
+        "heading_path": ["Chunking Notes", "Why structure matters"],
+        "section_level": 2,
+        "paragraph_count": 1,
         "block_types": ["paragraph"],
+        "merge_reasons": [],
+        "primary_merge_reason": "initial",
+        "has_list": False,
+        "keyword_density": 0.6,
+        "avg_block_length": 234,
         "chunk_index": 3,
         "document_metadata": {"source_type": "md", "total_input_blocks": 7},
-        "has_list": False,
-        "heading_path": ["Chunking Notes", "Why structure matters"],
-        "keyword_density": 0.6,
-        "merge_reasons": [],
-        "paragraph_count": 1,
-        "primary_merge_reason": "initial",
-        "section_heading": "Why structure matters",
-        "section_level": 2,
+        "blocks": [3],
     },
 }`,
     },
@@ -492,18 +493,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
   content: "A naive character splitter cuts mid-sentence and mid-table. The retrieved\\npassage then answers half a question, and the model fills in the rest. Keeping\\na table whole costs nothing at index time and saves a wrong answer at query\\ntime.",
   contentType: "semantic",
   metadata: {
-    avg_block_length: 234,
+    section_heading: "Why structure matters",
+    heading_path: ["Chunking Notes", "Why structure matters"],
+    section_level: 2,
+    paragraph_count: 1,
     block_types: ["paragraph"],
+    merge_reasons: [],
+    primary_merge_reason: "initial",
+    has_list: false,
+    keyword_density: 0.6,
+    avg_block_length: 234,
     chunk_index: 3,
     document_metadata: { source_type: "md", total_input_blocks: 7 },
-    has_list: false,
-    heading_path: ["Chunking Notes", "Why structure matters"],
-    keyword_density: 0.6,
-    merge_reasons: [],
-    paragraph_count: 1,
-    primary_merge_reason: "initial",
-    section_heading: "Why structure matters",
-    section_level: 2,
+    blocks: [3],
   },
 }`,
     },
@@ -523,26 +525,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 //   "content": "A naive character splitter cuts mid-sentence and mid-table. The retrieved\\npassage then answers half a question, and the model fills in the rest. Keeping\\na table whole costs nothing at index time and saves a wrong answer at query\\ntime.",
 //   "content_type": "semantic",
 //   "metadata": {
-//     "avg_block_length": 234,
+//     "section_heading": "Why structure matters",
+//     "heading_path": [
+//       "Chunking Notes",
+//       "Why structure matters"
+//     ],
+//     "section_level": 2,
+//     "paragraph_count": 1,
 //     "block_types": [
 //       "paragraph"
 //     ],
+//     "merge_reasons": [],
+//     "primary_merge_reason": "initial",
+//     "has_list": false,
+//     "keyword_density": 0.6,
+//     "avg_block_length": 234,
 //     "chunk_index": 3,
 //     "document_metadata": {
 //       "source_type": "md",
 //       "total_input_blocks": 7
 //     },
-//     "has_list": false,
-//     "heading_path": [
-//       "Chunking Notes",
-//       "Why structure matters"
-//     ],
-//     "keyword_density": 0.6,
-//     "merge_reasons": [],
-//     "paragraph_count": 1,
-//     "primary_merge_reason": "initial",
-//     "section_heading": "Why structure matters",
-//     "section_level": 2
+//     "blocks": [
+//       3
+//     ]
 //   }
 // }`,
     },
@@ -1209,6 +1214,47 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     Ok(())
 }`,
+    },
+  },
+
+  chunkToBlocks: {
+    py: {
+      filename: "chunk_to_blocks.py",
+      code: `from py_chunks import get_json, chunk_document
+
+doc = get_json("tables.docx")
+blocks = {b["id"]: b for b in doc["blocks"]}
+
+chunk = chunk_document(doc, mode="section")[2]
+for block_id in chunk["metadata"]["blocks"]:    # [5, 6, 7]
+    block = blocks[block_id]
+    print(block_id, block["type"], block["location"])
+# 5 heading {'page': 1}
+# 6 paragraph {'page': 1}
+# 7 table {'page': 1}
+
+print(blocks[7]["rows"][1]["cells"][0])
+# {'text': 'Engineering', 'rowspan': 3}`,
+    },
+    js: {
+      filename: "chunk-to-blocks.ts",
+      code: `import { getJson, chunkDocument } from "js-chunks";
+
+const doc = await getJson("./tables.docx");
+const blocks = new Map(doc.blocks.map((b) => [b.id, b]));
+
+const chunk = (await chunkDocument(doc, { mode: "section" }))[2];
+for (const id of chunk.metadata.blocks as number[]) {   // [5, 6, 7]
+  const block = blocks.get(id)!;
+  console.log(id, block.type, block.location);
+}
+// 5 heading { page: 1 }
+// 6 paragraph { page: 1 }
+// 7 table { page: 1 }
+
+const table = blocks.get(7)!;
+if (table.type === "table") console.log(table.rows[1].cells[0]);
+// { text: 'Engineering', rowspan: 3 }`,
     },
   },
 

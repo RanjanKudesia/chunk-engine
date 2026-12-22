@@ -93,8 +93,10 @@ pub fn render_markdown(json: &str) -> Result<String>;
 ```
 
 `chunk_document` and `render_markdown` take a structured document — `get_json`
-output, edited or not — and return what `get_chunks` / `get_markdown` return
-for the file it came from. A string that is not a `chunk-engine/document@1`
+output, edited or not. For an unedited one they return what `get_chunks` /
+`get_markdown` return for the file it came from (a PDF in `"default"` mode can
+differ). Each chunk's `blocks` metadata holds ids from the document you passed.
+A string that is not a `chunk-engine/document@1`
 document is `ChunkError::Parse`. See
 [Chunk it yourself](/docs/structured-json#chunk-it-yourself).
 

@@ -79,6 +79,10 @@ Every block has a `type` and an `id`. Ids are unique within the document and
 the tables nested in its cells — so sorting by `id` reproduces the document.
 They are not guaranteed to be contiguous.
 
+A chunk's [`blocks`](/docs/metadata-reference#blocks-which-json-blocks-a-chunk-came-from)
+metadata holds these ids. They belong to one document read by one version of
+the library: they can change when the file changes or when you upgrade.
+
 | `type` | Fields |
 | --- | --- |
 | `heading` | `level` (1–9), `text`, `spans`, `numbering` — the heading's own number when it is numbered (e.g. `"2."`) |
@@ -339,8 +343,10 @@ lacks. `language` is the document's `/Lang`.
 
 `chunk_document` / `chunkDocument` chunk a document with the same modes and
 parameters as `get_chunks`, and `render_markdown` / `renderMarkdown` give its
-Markdown. For an unedited document both equal what the file gives. Edit the
-blocks first and the output follows the edit: drop a section, reorder
+Markdown. For an unedited document both equal what the file gives, with one
+exception: a PDF's `default` chunks can differ, because `get_chunks` ranks
+headings page by page there and the JSON ranks them across the document. Edit
+the blocks first and the output follows the edit: drop a section, reorder
 blocks, rewrite a paragraph.
 
 ```python
@@ -383,6 +389,25 @@ Two rules when editing:
   is what gets chunked. A block without one is rendered from its fields.
 - **Keep the document's `format`.** It selects which engine chunks the
   document, so a Word document stays `"docx"`.
+
+### From a chunk back to its blocks
+
+Every text chunk's `blocks` metadata lists the ids of the top-level blocks its
+text came from, so a search hit leads back to the page it is on, or to a table's
+real cells. This is the merged-cell table from `tables.docx` again:
+
+<LangCode id="chunkToBlocks" />
+
+The chunk's text repeats *Engineering* on three rows, as Markdown must. The
+block has it once, with its `rowspan`.
+
+Chunks from `get_chunks` on the same file carry the same kind of ids, so they
+can be looked up in its `get_json` output too. Chunks of an edited document use
+that document's ids: after the section is dropped in the first example above,
+the four remaining chunks still list the ids their blocks had before. A list or
+table counts as one block, so the ids of list items do not appear. The full
+rules are in
+[Metadata Reference](/docs/metadata-reference#blocks-which-json-blocks-a-chunk-came-from).
 
 ## What to know
 
@@ -431,10 +456,12 @@ Two rules when editing:
 **Spreadsheets**
 
 - **A sheet is one `table` block**: the whole grid calamine reads, from its
-  first used cell to its last (`location.range`). Pictures on the sheet follow
-  it as `image` blocks. A sheet with no cells has no block, but it still has
-  its record in `annotations.sheets`. This is `derived_named_region.ods` in
-  full, minus `metadata`:
+  first used cell to its last (`location.range`). The table's `id` is the
+  sheet's position in the workbook, counted from 0. A sheet with no cells has
+  no block, so its id is skipped, but it still has its record in
+  `annotations.sheets`. Pictures come after all the tables, as `image` blocks
+  whose `location.sheet` names their sheet. This is `derived_named_region.ods`
+  in full, minus `metadata`:
 
   ```json
   {

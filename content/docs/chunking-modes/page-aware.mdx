@@ -32,8 +32,9 @@ A page number is only meaningful if the file records one. Three groups:
   `page_number` key at all**. Verified on `arxiv_1301.3781_word2vec.pdf`
   (12 pages → 41 chunks, zero of them with a page number).
 
-  If you need PDF page citations today, extract per page yourself with
-  `list_images` / the markdown route, or keep your own page offsets. Do not
+  If you need PDF page citations, look the chunk's
+  [`blocks`](/docs/structured-json#from-a-chunk-back-to-its-blocks) up in
+  `get_json`: every PDF block has `location.page`. Do not
   index `chunk["metadata"]["page_number"]` for PDF — the key is not there.
 </Callout>
 

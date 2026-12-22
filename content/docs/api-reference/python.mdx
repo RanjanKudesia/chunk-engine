@@ -99,8 +99,9 @@ def chunk_document(
 
 Chunks a structured document — `get_json`'s dict, or its JSON text — with
 the modes and parameters of `get_chunks`. For an unedited document the chunks
-are the ones `get_chunks` returns for the file; edit the blocks first and the
-chunks follow the edit. A value that is not a dict or a string raises
+are the ones `get_chunks` returns for the file (a PDF in `default` mode can
+differ); edit the blocks first and the chunks follow the edit. Each chunk's
+`blocks` metadata holds ids from the document you passed. A value that is not a dict or a string raises
 `TypeError`; a document that is not `chunk-engine/document@1` raises
 `RuntimeError`. See [Chunk it yourself](/docs/structured-json#chunk-it-yourself).
 
@@ -428,8 +429,9 @@ An unrecognised value for `merge`, `split`, `merge_metadata` or `oversize`
 raises `ValueError` rather than falling through to a default — a typo like
 `split="sentances"` would otherwise quietly pick a different strategy.
 
-Split chunks gain `fit_part` / `fit_total` in their metadata. The input list is
-never mutated.
+Split chunks gain `fit_part` / `fit_total` in their metadata, and each part
+keeps the whole chunk's `blocks`. A merged chunk's `blocks` lists both sides',
+whatever `merge_metadata` says. The input list is never mutated.
 
 <Callout title="Bigger chunks are not automatically better">
   It is tempting to raise `min_tokens` to pack chunks fuller. Measured on this

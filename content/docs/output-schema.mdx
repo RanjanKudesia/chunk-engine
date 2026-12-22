@@ -196,33 +196,34 @@ Every block below is verbatim engine output at default parameters.
 { "content": "Complex Markdown Test Document",
   "content_type": "heading",
   "metadata": { "document_metadata": { "source_type": "md" },
-                "section_heading": null, "section_level": 1 } }
+                "section_heading": null, "section_level": 1, "blocks": [0] } }
 
 // table — md/test.md, default (content abridged to two rows for width)
 { "content": "| Region | Nodes | Avg Latency |\n|---|---:|---:|\n| us-east-1 | 12 | 140 ms |",
   "content_type": "table",
   "metadata": { "document_metadata": { "source_type": "md" },
                 "section_heading": "2.2 Secondary Table — Region Breakdown",
-                "section_level": 3 } }
+                "section_level": 3, "blocks": [24] } }
 
 // code_block — md/test.md, default
 { "content": "```\n[Source File]\n     │\n     ▼\n[/extract]  ──►  ExtractedData (JSON)\n```",
   "content_type": "code_block",
   "metadata": { "document_metadata": { "source_type": "md" },
                 "section_heading": "3.2 Data-flow diagram (text)",
-                "section_level": 3 } }
+                "section_level": 3, "blocks": [55] } }
 
 // bullet_list — md/test.md, default
 { "content": "Docs: Pylint C0415 guidance\nAPI home: Example API\nIssue tracker: GitHub Issues\nChangelog: CHANGELOG.md",
   "content_type": "bullet_list",
   "metadata": { "document_metadata": { "source_type": "md" },
-                "section_heading": "6.1 Links and images", "section_level": 3 } }
+                "section_heading": "6.1 Links and images", "section_level": 3,
+                "blocks": [78] } }
 
 // long_single_paragraph — pdf/arxiv_1706.03762_attention.pdf, default
 { "content": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks…",
   "content_type": "long_single_paragraph",
   "metadata": { "document_metadata": { "source_type": "pdf", "total_pages": 15 },
-                "section_heading": "Abstract", "section_level": 3 } }
+                "section_heading": "Abstract", "section_level": 3, "blocks": [7] } }
 
 // row_document — excel/file_example_XLSX_50.xlsx, mode="row"
 { "content": "0: 1 | First Name: Dulce | Last Name: Abril | Gender: Female | Country: United States | Age: 32 | Date: 15/10/2017 | Id: 1562",
@@ -230,15 +231,15 @@ Every block below is verbatim engine output at default parameters.
   "metadata": { "sheet_name": "Sheet1", "sheet_index": 0, "row_index": 1,
                 "header_row": ["0","First Name","Last Name","Gender","Country","Age","Date","Id"],
                 "col_count": 8, "rows_per_chunk": 1, "actual_row_count": 1,
-                "chunk_index": 0, "skipped_sheets": [] } }
+                "chunk_index": 0, "skipped_sheets": [], "blocks": [0] } }
 
 // row_group — csv/plotly_iris.csv, mode="row" (3 rows per chunk, the default)
 { "content": "sepal length: 5.1 | sepal width: 3.5 | petal length: 1.4 | petal width: 0.2 | class: Iris-setosa\nsepal length: 4.9 | …",
   "content_type": "row_group",
   "metadata": { "row_start": 1, "row_end": 3, "row_count": 3, "col_count": 5,
                 "header_row": ["sepal length","sepal width","petal length","petal width","class"],
-                "has_header": true, "delimiter_detected": ",", "encoding": "utf-8",
-                "chunk_index": 0 } }
+                "has_header": true, "delimiter_detected": ",", "encoding": "auto",
+                "chunk_index": 0, "blocks": [0] } }
 
 // semantic — md/test.md, mode="semantic"
 { "content": "Project: temp-doc\nOwner: Platform Team\nDate: 2026-04-21\n\nJump to Metrics | Jump to Architecture | …",
@@ -248,7 +249,8 @@ Every block below is verbatim engine output at default parameters.
                 "has_list": false, "heading_path": ["Complex Markdown Test Document"],
                 "keyword_density": 0.607, "merge_reasons": ["short_paragraph"],
                 "paragraph_count": 2, "primary_merge_reason": "short_paragraph",
-                "section_heading": "Complex Markdown Test Document", "section_level": 1 } }
+                "section_heading": "Complex Markdown Test Document", "section_level": 1,
+                "blocks": [1, 2] } }
 ```
 
 ## One real chunk per mode
@@ -262,7 +264,7 @@ The metadata is where a mode actually shows itself. Same file, different mode:
                 "document_metadata": { "source_type": "pdf", "total_pages": 15 },
                 "heading_path": ["scholarly works."], "paragraph_count": 4,
                 "section_heading": "scholarly works.", "section_level": 2,
-                "split_part": null, "split_total": null } }
+                "split_part": null, "split_total": null, "blocks": [2, 3, 4, 5] } }
 
 // mode="sliding_window" — md/test.md  (window_size 3, overlap 1)
 { "content_type": "sliding_window",
@@ -270,15 +272,17 @@ The metadata is where a mode actually shows itself. Same file, different mode:
                 "window_size": 3, "overlap": 1, "paragraph_range": [0, 2],
                 "document_metadata": { "source_type": "md", "total_input_blocks": 90 },
                 "heading_path": ["Complex Markdown Test Document"],
-                "section_heading": "Complex Markdown Test Document" } }
+                "section_heading": "Complex Markdown Test Document",
+                "blocks": [0, 1, 2] } }
 
 // mode="sentence" — md/test.md  (sentences_per_chunk 3)
 { "content_type": "sentence",
   "metadata": { "sentences_per_chunk": 3, "actual_sentence_count": 2,
-                "source_paragraph_index": 1, "chunk_index": 1,
+                "source_paragraph_index": 0, "chunk_index": 1,
                 "heading_path": ["Complex Markdown Test Document"],
                 "section_heading": "Complex Markdown Test Document", "section_level": 1,
-                "document_metadata": { "source_type": "md", "total_input_blocks": 90 } } }
+                "document_metadata": { "source_type": "md", "total_input_blocks": 90 },
+                "blocks": [1, 2] } }
 
 // mode="page_aware" — docx/lists.docx  (a page that had to be split in two)
 { "content_type": "page_aware",
@@ -288,7 +292,8 @@ The metadata is where a mode actually shows itself. Same file, different mode:
                               { "level": 1, "text": "6. Mixed Content with Lists" }],
                 "section_heading_level": 1,
                 "chunk_index": 1, "total_chunks": 2,
-                "document_metadata": { "source_type": "docx" } } }
+                "document_metadata": { "source_type": "docx" },
+                "blocks": [65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76] } }
 ```
 
 `semantic` is above; `structural` is what `default` resolves to for prose
@@ -308,6 +313,11 @@ cover almost every mistake:
    chunk before the first heading; `.doc` `page_number` is `null` when the file
    declares no hard page breaks. `null` means "known to be absent", missing
    means "this format/mode does not produce this at all".
+
+Text chunks of every format and mode carry `blocks`: the ids of the
+[`get_json`](/docs/structured-json) blocks whose text is in the chunk. The two
+exceptions are a PDF streamed in `default` mode from Python or Rust, and
+`chunkPdfMarkdown` output. See [Metadata Reference](/docs/metadata-reference#blocks-which-json-blocks-a-chunk-came-from).
 
 ### document_metadata
 
@@ -354,7 +364,8 @@ here; it does not give you one.
   "content_type": "image",
   "metadata": { "page_number": 1, "section_heading": null, "section_heading_level": null,
                 "footnotes": [], "endnotes": [],
-                "document_metadata": { "header_text": null, "footer_text": null, "image_count": 2 } } }
+                "document_metadata": { "header_text": null, "footer_text": null, "image_count": 2 },
+                "blocks": [0, 1] } }
 ```
 
 **2. The extraction chunk** — with `list_images` on. Its **`content` is the image
@@ -378,7 +389,7 @@ the two never coexist.
 
 ### What an image chunk carries
 
-Deliberately minimal, and *not* uniform:
+Deliberately minimal, and *not* uniform. No extraction chunk carries `blocks`:
 
 | Format | Image-chunk metadata |
 | --- | --- |
