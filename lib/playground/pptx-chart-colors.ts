@@ -45,10 +45,14 @@ function fillChart(xml: string): string | null {
       changed = fill(ser, idx, type.startsWith("c:line")) || changed;
     } else if (/^c:(pie|pie3D|doughnut)Chart$/.test(type)) {
       // pptx-preview takes slice colours from c:dPt by position: one per point.
-      const count = Number(
-        ser.getElementsByTagName("c:val")[0]
-          ?.getElementsByTagName("c:ptCount")[0]
-          ?.getAttribute("val") ?? 0
+      // The count is the file's own claim, so cap it.
+      const count = Math.min(
+        1000,
+        Number(
+          ser.getElementsByTagName("c:val")[0]
+            ?.getElementsByTagName("c:ptCount")[0]
+            ?.getAttribute("val") ?? 0
+        )
       );
       const points = new Map(
         Array.from(ser.children)
