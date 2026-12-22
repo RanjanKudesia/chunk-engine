@@ -169,7 +169,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
       code: `import py_chunks
 from py_chunks import get_chunks
 
-print(py_chunks.__version__)                 # 0.7.0
+print(py_chunks.__version__)                 # 0.7.1
 print(len(get_chunks("notes.md")))           # 7
 print(get_chunks("notes.md")[0]["content_type"])   # heading`,
     },

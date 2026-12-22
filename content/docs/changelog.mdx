@@ -22,6 +22,20 @@ is the newest release; for what a registry is serving right now, check
   files from 0.6.1.
 </Callout>
 
+## 0.7.1
+
+*Released 2026-12-22.* Chunk output is unchanged, so there is no need to
+re-index if you are on 0.7.0.
+
+- **Rust: new projects build again.** `cargo add rs-chunks` failed to compile
+  with default features, because a later release of the `liteparse-pdfium`
+  dependency does not work with the version we use. 0.6.4 and 0.7.0 are
+  affected; update to 0.7.1.
+- **Rust: the API documentation on [docs.rs](https://docs.rs/rs-chunks) builds
+  again.**
+- `py-chunks` and `js-chunks` were not affected. They are released only to keep
+  one version number.
+
 ## 0.7.0
 
 *Released 2026-12-22.* The whole document as structured data, for every format,
