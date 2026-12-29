@@ -2,7 +2,7 @@
  * Coverage matrix (formats × modes) — REAL, derived from the library's actual
  * mode support per format family. (The former placeholder throughput /
  * chunk-reduction / dependency-footprint series were removed: the competitive
- * benchmark has no measured equivalent for them — see BENCHMARK_HANDOFF.md — so
+ * benchmark has no measured equivalent for them, so
  * rather than invent numbers, those sections are gone. Real speed/coverage data
  * now lives in data/benchmarks.ts.)
  */

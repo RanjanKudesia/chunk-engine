@@ -5,7 +5,7 @@ import { metadataSchemas } from "@/data/benchmarks";
  * This is an engine fact, verifiable from the metadata reference and from a
  * real run — not a competitive measurement. The page-number-population chart
  * and the "competitors expose only page_number" claim that used to sit here
- * were removed with the run that measured them (TECH_DEBT X10). */
+ * were removed with the run that measured them. */
 export function MetadataRichness() {
   return (
     <div className="mx-auto max-w-2xl rounded-xl border border-brand/30 bg-surface p-6">

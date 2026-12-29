@@ -1,7 +1,7 @@
 /**
  * Playground configuration — the formats the in-browser playground exposes,
  * each with a preloaded real sample. Adding a format is more than a list entry:
- * see PLAYGROUND.md for the per-format wiring steps and quality bar.
+ * it also needs its sample file and engine wiring.
  */
 
 export interface PlaygroundExt {

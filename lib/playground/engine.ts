@@ -2,8 +2,8 @@
  * Browser-side chunking engine for the playground.
  *
  * Drives js-chunks' WASM web build (vendored under lib/js-chunks-web/ from the
- * pkg-web output of the js-chunks build the site is pinned to — see
- * PLAYGROUND.md for why it's vendored and how to refresh it) DIRECTLY, rather
+ * pkg-web output of the js-chunks build the site is pinned to; vendored
+ * because the site cannot import a sibling repo at build time) DIRECTLY, rather
  * than the npm `dist/index.js` wrapper — that wrapper has Node-only
  * `node:module`/`node:fs` branches which break browser bundling. Everything
  * here runs 100% client-side; uploaded bytes never leave the browser.

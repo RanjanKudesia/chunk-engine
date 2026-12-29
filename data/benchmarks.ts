@@ -2,7 +2,7 @@
  * Competitive benchmark data — every number here re-derives from
  * `../benchmarks/competitive/results/x86_full_654_c7.json`, committed alongside
  * its report (`X86_FULL_REPORT.md`). The pre-fix run it supersedes is kept as
- * `x86_full_654.json` so the C7 delta is auditable rather than asserted.
+ * `x86_full_654.json` so the change between the two runs is auditable rather than asserted.
  *
  * ⚠️ READ BEFORE ADDING ANYTHING HERE.
  *
@@ -12,10 +12,10 @@
  * page-rate, reading order, prose sentence-integrity and speed (0.32 ms, 3,125
  * files/sec, "89–528× faster"). They were removed, not because they were wrong,
  * but because nothing could reproduce them. **Do not restore them** from git
- * history, from the old page copy, or from memory. Tracked as TECH_DEBT X10.
+ * history, from the old page copy, or from memory.
  *
- * 2026-08-17 — coverage and speed came back, from a neutral x86 full-corpus run
- * (TECH_DEBT X7). That run also **corrected** the earlier arm64 figures rather
+ * 2026-08-17 — coverage and speed came back, from a neutral x86 full-corpus run.
+ * That run also **corrected** the earlier arm64 figures rather
  * than confirming them, because the earlier environment was unfair in three ways:
  *
  *   - Unstructured was installed WITHOUT its document extras, so it could not
@@ -23,7 +23,7 @@
  *   - Docling was denied LibreOffice, which it shells out to for legacy
  *     .doc/.ppt/.xls, so it failed every legacy format for a non-docling reason.
  *   - chunk-engine ran a locally-built wheel while PyPI's 0.6.2 still aborts the
- *     process on a malformed .xls (T12/X13).
+ *     process on a malformed .xls.
  *
  * Fixing all three narrowed the lead. That is the number we publish.
  *
@@ -127,7 +127,7 @@ export const speedByCategory = [
 /** The files chunk-engine could not read, published rather than buried.
  *
  * Two non-UTF-8 HTML files were on this list until 2026-08-18. Both competitors
- * read them and chunk-engine did not — the benchmark found a real defect (C7),
+ * read them and chunk-engine did not — the benchmark found a real defect,
  * which is the point of publishing the list. They are fixed; no legitimate
  * document in the corpus is now read by a competitor and not by chunk-engine.
  */

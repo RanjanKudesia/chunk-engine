@@ -1,7 +1,7 @@
 // Types for the structured document the playground renders (`getJson`).
 // COPIED from ../js-chunks/src/document.ts (the published js-chunks types) —
 // the site cannot import a sibling repo on Vercel. Types only, erased at
-// build time. Refresh together with lib/js-chunks-web/ (see PLAYGROUND.md).
+// build time. Refresh together with lib/js-chunks-web/.
 
 export interface DocumentMetadata {
   title?: string;

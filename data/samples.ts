@@ -1445,9 +1445,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     },
   },
 
-  // --- W4 recipes ---------------------------------------------------------
-  // Appended by the W4 docs lane (modes / streaming / recipes / errors /
-  // frameworks). Every chunk-engine call below was run against the real SDKs;
+  // --- recipes ------------------------------------------------------------
+  // Modes / streaming / recipes / errors / frameworks. Every chunk-engine call below was run against the real SDKs;
   // third-party client calls (psycopg, qdrant-client, langchain, llama-index)
   // are written against those packages' documented APIs and are marked where
   // they cannot be executed without a running server.

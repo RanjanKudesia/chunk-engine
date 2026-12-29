@@ -16,7 +16,7 @@ const eslintConfig = defineConfig([
     // this repo, and any fix is overwritten on the next generate.
     //   .source/**            — written by Fumadocs from content/docs
     //   lib/js-chunks-web/**  — the vendored wasm-bindgen glue, copied from
-    //                           js-chunks/pkg-web (see PLAYGROUND.md)
+    //                           js-chunks/pkg-web
     ".source/**",
     "lib/js-chunks-web/**",
   ]),

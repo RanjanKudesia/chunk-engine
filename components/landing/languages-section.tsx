@@ -4,7 +4,7 @@ import { languageList } from "@/data/languages";
 import { GitHubIcon } from "@/components/icons";
 import { InstallTabs } from "@/components/install-tabs";
 
-// Parity facts — the three baselines in the workspace STATUS.md, each with a
+// Parity facts — three measured baselines, each with a
 // harness that reproduces it. Chunk parity is rs<->py (rs-chunks README
 // "Parity", re-verified 2026-09-10); the image and PDF rows are js<->py, where
 // the single difference in each is the same known one: rendering a page needs
