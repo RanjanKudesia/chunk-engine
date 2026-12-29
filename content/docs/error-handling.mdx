@@ -303,6 +303,33 @@ The error is a parse error (`RuntimeError` in Python). For example:
 Refused: the file's XML unpacks to 130 MB; the limit is 128 MB
 ```
 
+## Unreadable sheets
+
+A sheet with a cell past row 1,048,576 or column 16,384 cannot be read. The
+other sheets are returned, and chunk metadata lists the sheet in
+`skipped_sheets`. If nothing else came out of the workbook, chunks and Markdown
+raise a parse error:
+
+```
+Failed to read sheet 'Sheet': Xlsx error: row number overflow
+```
+
+## Repeated text in tables
+
+CSV and spreadsheet chunks repeat column, sheet and table names. To keep a
+small file from producing a huge output, each file has an allowance of 16 MB,
+which grows by 16 bytes for each byte of cell text and for each cell. It pays
+for:
+
+- filling short CSV rows out to the header
+- `header_row` names that no row in the chunk fills
+- the part of a column, sheet or table name beyond 256 bytes, each time it is
+  repeated
+
+When it is used up, short rows stay short, `header_row` stops at the widest row,
+and long names are cut near 256 bytes and end in `…`. Ordinary files never
+reach it.
+
 ## Async uploads
 
 <LangOnly id="py">

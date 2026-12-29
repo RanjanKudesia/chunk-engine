@@ -442,8 +442,9 @@ included. No `document_metadata`; provenance is per chunk. `chunk_index` and
 <Callout type="info" title="skipped_sheets">
   `skipped_sheets` lists any sheets calamine could not read (chart sheets, XLM
   macro sheets, corrupt parts). It is an empty list when nothing was dropped, so
-  its absence never has to be interpreted. A workbook where *no* sheet is
-  readable raises instead.
+  its absence never has to be interpreted. If nothing came out of the workbook
+  and a sheet could not be read, chunks and Markdown raise instead of returning
+  an empty result.
 </Callout>
 
 ## CSV / TSV
@@ -457,8 +458,10 @@ CSV has no way to declare whether its first row is a header, so the engine
 infers it: a non-numeric cell above a numeric column reads as a label, and in a
 textual column a first cell whose length differs from the rest reads as a label.
 
-- **`header_row`** holds at most the first 1,024 column names, here and for
-  spreadsheets. `col_count` gives the real number.
+- **`header_row`** holds at most the first 1,024 column names, and at most 256
+  in the parts of a chunk that had to be cut, where long names are also
+  shortened. This applies to spreadsheets too. `col_count` gives the real
+  number. See [repeated text](/docs/error-handling#repeated-text-in-tables).
 - **`has_header: true`** — `header_row` came from the file, and that row is not
   emitted as data.
 - **`has_header: false`** — the file is headerless. Every row is emitted as

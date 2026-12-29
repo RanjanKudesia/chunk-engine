@@ -42,6 +42,8 @@ is the newest release; for what a registry is serving right now, check
   [URL sources](/docs/error-handling#url-sources).
 - Local images named by an HTML file are read only from that file's folder.
 - Files that unpack to too much, and workbooks with huge grids, are refused.
+- [Repeated column, sheet and table names](/docs/error-handling#repeated-text-in-tables)
+  are bounded for each file.
 
 **Word**
 
@@ -68,8 +70,13 @@ is the newest release; for what a registry is serving right now, check
 - In CSV and other delimited files, an opening quote with no closing quote at
   the end of the field is plain text, so the lines after it are no longer lost.
   Valid RFC 4180 files are read as before.
-- `header_row` in chunk metadata holds at most the first 1,024 column names.
-  `col_count` gives the real number.
+- One line below a plain header no longer decides a CSV file's delimiter.
+- `header_row` in chunk metadata holds at most the first 1,024 column names,
+  and at most 256 in the parts of a cut chunk. `col_count` gives the real
+  number.
+- A sheet with a cell past row 1,048,576 or column 16,384 is
+  [unreadable](/docs/error-handling#unreadable-sheets). A workbook that gives
+  nothing else raises an error instead of returning an empty result.
 
 **PDF**
 
