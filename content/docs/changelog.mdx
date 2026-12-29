@@ -30,6 +30,8 @@ is the newest release; for what a registry is serving right now, check
 
 - Chunk text and chunk boundaries change in many formats, so re-index your
   documents.
+- Spreadsheet numbers now read as the sheet shows them. The stored number is in
+  the JSON `value`.
 - Structured JSON can now say `basis: "estimated"` in `pagination`. A 0.7.1
   reader refuses that value.
 - Invalid mode arguments now raise instead of returning chunks. See
@@ -54,16 +56,24 @@ is the newest release; for what a registry is serving right now, check
 - Files with no saved layout get one page estimate in every mode.
 - Short paragraphs, headings and tables are no longer dropped by some modes,
   and `default` keeps reading order.
-- Equations are written in linear form, such as `x^2` and `(p-v)/dg`.
+- Equations are written in linear form, such as `x^2` and `(p-v)/dg`, also in
+  headers, footers, notes and comments.
 
 **PowerPoint, legacy `.doc` and `.ppt`**
 
 - Slides follow the presentation's slide list.
-- `.ppt` text boxes are no longer lost, and speaker notes are read.
+- `.ppt` text boxes are no longer lost, and speaker notes are read. Paragraphs
+  that are only digits are kept.
 - `.doc` keeps tabs and the paragraph after a page break.
 
 **Spreadsheets and CSV**
 
+- Numbers read as the sheet shows them: `25%`, `$1,148.00`, `00501`,
+  `255:10:10`. Dates stay ISO.
+- A merged cell's value is repeated down its rows and across the header row.
+  The JSON lists the merged cells.
+- Cell comments are in the JSON and the Markdown.
+- A two-column form keeps its first row as data.
 - A title above a table is no longer taken as its header.
 - `table` mode keeps the rows outside declared tables.
 - Hidden sheets, rows and columns are marked.

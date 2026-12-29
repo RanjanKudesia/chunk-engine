@@ -182,7 +182,7 @@ flat window over the block stream and has no structure to preserve.
 | `image` | See [Image chunks](#image-chunks) — two different things share this name. |
 | `mixed_content`, `header_footer` | DOCX only. |
 | `section`, `semantic`, `sliding_window`, `sentence`, `page_aware` | The mode's own chunks. |
-| `row_document`, `table_region`, `sheet`, `row_window`, `sheet_region`, `semantic_group` | Spreadsheets (XLSX/XLS/XLSM/XLSB/ODS/XLTX/XLTM). |
+| `row_document`, `table_region`, `sheet`, `row_window`, `sheet_region`, `semantic_group` | Spreadsheets (XLSX/XLS/XLSM/XLSB/ODS/XLTX/XLTM). Numbers in `content` read as the sheet shows them (`25%`, not `0.25`). |
 | `row_group`, `row_window` | CSV / TSV. |
 
 ### One real chunk per type

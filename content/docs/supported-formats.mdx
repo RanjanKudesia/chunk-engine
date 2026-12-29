@@ -75,7 +75,7 @@ closest Markdown construct rather than dumping plain text.
 | `.ppt` | Slide titles → `##`; body placeholders → `- item` bullets (multi-line) or prose; freeform text boxes included; slides split by `---`. |
 | `.pdf` | Headings inferred from font size vs document average → `#` / `##` / `###`; bullet lists normalized to `- item`; tab/space-aligned tables → pipe tables; page boundaries → `---`. |
 | `.html`, `.htm` | H1–H6 → `#`–`######`; ordered/unordered lists; fenced code blocks; pipe tables with an auto-detected header row; `\|` in cells escaped. |
-| `.xlsx`, `.xls` | Each non-empty sheet → `## SheetName` + a pipe table; sheets split by `---`. |
+| `.xlsx`, `.xls` | Each non-empty sheet → `## SheetName` + a pipe table, then the sheet's cell comments as `> **Comment by Ann (B7):** …`; sheets split by `---`. |
 | `.csv`, `.tsv` | A single pipe table; first row = header with a `\| --- \|` separator; delimiter auto-detected or set explicitly. |
 | `.md`, `.txt` | Returned as-is (no transformation). |
 
@@ -130,12 +130,22 @@ A few behaviors are worth knowing before you rely on a format:
   paragraph properties. `.doc` `page_number` counts the **hard** page breaks the
   file declares and is `null` when it declares none: Word recomputes soft
   pagination at render time and does not store it.
-- **PPT** reads slides from the presentation's slide list in order; **speaker
-  notes and master text are excluded**, and slides are separated by `---`.
+- **PPT** reads slides from the presentation's slide list in order. Speaker
+  notes are read, master text is excluded, and slides are separated by `---`.
 - **XLS vs XLSX**: `.xls` cannot expose named tables or print areas, so `table`
   mode falls back to bounding-box detection and `page_aware` to the full sheet;
   `.xls` also returns no images. All other behavior matches `.xlsx`. See the
   [Metadata Reference](/docs/metadata-reference#spreadsheets-xlsx--xls).
 - **Header detection** (spreadsheets/CSV): the first all-string row of each sheet
   is auto-detected as the header and excluded from chunk content; unlabeled
-  columns become `Column 1`, `Column 2`, ….
+  columns become `Column 1`, `Column 2`, …. A two-column form such as
+  `Name | Ann`, `Born | 1990-01-01`, `Paid | 25` keeps its first row as data.
+- **Spreadsheet numbers** read as the sheet shows them: `25%`, `$1,148.00`,
+  `00501`, `10:43:55`, `255:10:10`, `1/4`. They are written in US English form
+  whatever language the file is in, and dates stay ISO. The stored number is in
+  the [structured JSON](/docs/structured-json#spreadsheets) as `value`.
+- **Merged cells** in a spreadsheet repeat their value in chunks and Markdown:
+  down each further row of the merge that holds something else, and across the
+  header row, so that every column has a label. A merged title above a table is
+  not repeated, and neither is a value longer than 256 bytes.
+- **Cell comments** are in Markdown and the structured JSON, not in chunk text.

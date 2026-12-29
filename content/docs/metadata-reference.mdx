@@ -431,6 +431,10 @@ included. No `document_metadata`; provenance is per chunk. `chunk_index` and
 | `page_aware` | `sheet_region` | `has_print_area` (`bool`), `print_area_ref` (`str \| null`), `region_index`, `start_row` / `end_row` / `start_col` / `end_col`, `row_count`, `col_count`, `header_row`, `is_split`, `split_part`, `sheet_name`, `sheet_index`, `chunk_index`, `skipped_sheets` |
 | `semantic` | `semantic_group` | `category_column` (`int \| null`), `category_value` (`str \| null`), `used_fallback` (`bool`), `low_grouping_quality` (`bool`), `avg_group_size` (`float`), `group_index`, `start_row`, `end_row`, `actual_row_count`, `header_row`, `col_count`, `sheet_name`, `sheet_index`, `chunk_index`, `skipped_sheets` |
 
+Chunk text holds numbers
+[as the sheet shows them](/docs/supported-formats#format-specific-notes) and
+repeats merged values. Cell comments are not in chunk text.
+
 <Callout type="info" title="XLS vs XLSX">
   `.xls` cannot expose named tables or print areas: in `table` mode
   `is_named_table` is always `false` (heuristic bounding-box detection is used),
@@ -466,6 +470,10 @@ textual column a first cell whose length differs from the rest reads as a label.
   emitted as data.
 - **`has_header: false`** — the file is headerless. Every row is emitted as
   data and `header_row` holds synthetic `Column 1 … Column N` labels.
+
+A two-column form (`Name,Ann`, `Born,1990-01-01`, `Paid,25`) is read as
+headerless, so its first row does not label the others. Spreadsheets follow the
+same rule.
 
 A single-row file is always treated as data, never as a lone header, so it still
 produces a chunk.

@@ -89,7 +89,7 @@ the library: they can change when the file changes or when you upgrade.
 | `heading` | `level` (1–9), `text`, `spans`, `numbering` — the heading's own number when it is numbered (e.g. `"2."`) |
 | `paragraph` | `text`, `spans` |
 | `list` | `ordered`, `items` — each item has `level` (0 for the outermost), `text`, `marker`, `spans` and its own `id` |
-| `table` | `rows` → `cells` → `text`, `type`, `colspan`, `rowspan`, `blocks` (nested tables, images). A row that starts to the right of the first grid column has `before`, the number of columns skipped. Word cells can have `hidden`. |
+| `table` | `rows` → `cells` → `text`, `type`, `colspan`, `rowspan`, `blocks` (nested tables, images). A row that starts to the right of the first grid column has `before`, the number of columns skipped. Word cells can have `hidden`. Spreadsheet cells can have `value` — see [Spreadsheets](#spreadsheets). |
 | `code` | `text`, `language` — a code block, or a notebook's code cell |
 | `image` | `alt`, `name` |
 | `drawing` | `alt`, `blocks`, `object`, `shape` — a drawing with no picture behind it: a chart, a shape, SmartArt, an embedded object. `blocks` holds what it contains as content: a chart's title and data table, SmartArt's text. `object` is an embedded object's program id (Word). `shape: true` marks a bare shape with nothing to read; it adds no text to chunks or Markdown. |
@@ -114,7 +114,7 @@ Any block may also carry:
 
 ### Tables: one cell per cell
 
-Markdown repeats a merged cell's text into every column and row it covers,
+In a Word table, Markdown repeats a merged cell's text into every column and row it covers,
 because a pipe table cannot express a span. Here each cell appears **once**,
 with its span. This is the merged-cell table from `tables.docx`, exactly as
 returned:
@@ -254,6 +254,41 @@ Markdown, text, email and the rest store no pages. A `.doc` with no page break
 has none either. In a multi-column section Word marks column breaks the same way
 as page breaks, so such sections can count high.
 
+### Spreadsheets
+
+A sheet is one `table` block. `text` is the cell as the sheet shows it, and
+`value` is the stored number, written only where the two differ. This workbook
+shows `0.25` as a percentage, `1148` as money and `501` with leading zeros,
+merges `A2:A3` and has a comment on `B2`. This is all of it except `metadata`:
+
+```json
+{
+  "schema": "chunk-engine/document@1",
+  "format": "xlsx",
+  "blocks": [
+    { "type": "table", "id": 0, "location": { "sheet": "Sales", "range": "A1:D3" }, "comments": ["0"], "rows": [
+      { "cells": [{ "text": "Region" }, { "text": "Share" }, { "text": "Price" }, { "text": "Zip" }], "header": true },
+      { "cells": [{ "text": "North" }, { "text": "25%", "type": "number", "value": "0.25" }, { "text": "$1,148.00", "type": "number", "value": "1148" }, { "text": "00501", "type": "number", "value": "501" }] },
+      { "cells": [{ "text": "" }, { "text": "75%", "type": "number", "value": "0.75" }, { "text": "$2.00", "type": "number", "value": "2" }, { "text": "00502", "type": "number", "value": "502" }] }
+    ] }
+  ],
+  "annotations": {
+    "comments": [{ "id": "0", "author": "Ann", "text": "check this", "blocks": [0], "sheet": "Sales", "cell": "B2" }],
+    "sheets": [{ "name": "Sales", "merged_cells": ["A2:A3"] }]
+  }
+}
+```
+
+- Numbers are written in US English form (`1,148.00`), whatever language the
+  file is in. Dates stay ISO. A time of day reads `10:43:55`, an elapsed time
+  `255:10:10` and a fraction `1/4`. A zero in an accounting format reads as the
+  dash the sheet shows (`$-`).
+- The grid keeps a merged value in its first cell only, as the file does.
+  [Chunks and Markdown](/docs/supported-formats#format-specific-notes) repeat
+  it.
+- A comment is not part of chunk text. Markdown writes it below the sheet's
+  table, here as `> **Comment by Ann (B2):** check this`.
+
 ## Annotations
 
 Comments, footnotes and endnotes point at the blocks they belong to, and the
@@ -281,11 +316,11 @@ thread closed in Word.
 
 | Key | Entries |
 | --- | --- |
-| `comments` | `id`, `author`, `initials`, `date`, `text`, `blocks`, `parent`, `resolved` |
+| `comments` | `id`, `author`, `initials`, `date`, `text`, `blocks`, `parent`, `resolved`; in a spreadsheet also `sheet` and `cell` (`"B7"`) |
 | `footnotes`, `endnotes` | `id`, `text`, `block` (the block that references it), `offset` (where in that block's text the reference is, in characters) |
 | `revisions` | Tracked changes in Word and `.odt`: `kind` (`inserted`, `deleted`, `moved_from`, `moved_to`), `author`, `date`, `text`, `block`. Blocks, chunks and Markdown show the document with the changes accepted. |
 | `headers`, `footers` | `kind` (`default` / `first` / `even`), `section`, `text`, and `unused: true` when the document's own settings mean it is never displayed |
-| `sheets` | One per worksheet, in order, empty and unreadable ones included: `name`, `error` (why the sheet could not be read), `tables` (named tables: `name`, `range`, `columns`), `named_ranges` (ODS: `name`, `range`), `print_areas`, `hidden` (`hidden` or `very_hidden`), `hidden_rows`, `hidden_columns`. Hidden content is still returned. |
+| `sheets` | One per worksheet, in order, empty and unreadable ones included: `name`, `error` (why the sheet could not be read), `tables` (named tables: `name`, `range`, `columns`), `named_ranges` (ODS: `name`, `range`), `print_areas`, `hidden` (`hidden` or `very_hidden`), `hidden_rows`, `hidden_columns`, `merged_cells` (`["A2:A5"]`). Hidden content is still returned. |
 | `messages` | One per message of a mailbox (`.mbox`), in file order: `number` (as the markdown's `Message N`), `subject`, `from`, `date`, `message_id`, `in_reply_to`, `references` |
 | `chapters` | One per chapter (EPUB spine document), in reading order, empty ones included: `number`, `href` (its path in the package), `navigation: true` for the book's own table of contents |
 | `slides` | One per slide, in order, empty slides included: `number`, `title`, `hidden: true` when the slide is hidden from the slide show (its content is still in `blocks`), `section`, `notes` (speaker notes, one line per paragraph) |
