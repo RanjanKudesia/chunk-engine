@@ -176,7 +176,11 @@ shows it, with no space inserted.
 
 `marker` is computed from the document's own numbering definitions — the
 format (`1.`, `a)`, `iv.`, bullets), the nesting, and continuation. A numbered
-list that resumes after a heading keeps counting, as it does in Word. From
+list that resumes after a heading keeps counting, as it does in Word. Other
+formats give the numbers of their numbered items the same way
+([where each comes from](/docs/output-schema#list-numbers)). `text` never
+includes the number; chunks put it back. An item with no `marker` gets no
+number in its chunk. From
 `lists.docx` (first four items of this list shown):
 
 ```json
@@ -478,8 +482,9 @@ rules are in
   slide follows in drawing order and carries that heading in `heading_path`.
   A slide with no title has no heading, and its blocks have no `heading_path`.
 - **A paragraph is a list item exactly when `get_markdown` lists it**: it has
-  a bullet, or sits in a body text box without turning its bullet off. List
-  items carry no `marker`; PowerPoint numbers them when it draws the slide.
+  a bullet, or sits in a body text box without turning its bullet off. A
+  numbered item's `marker` is counted from the slide's own numbering type and
+  start. Numbering that comes only from the slide layout is not read.
 - **SmartArt and charts come after the rest of the slide**, as `drawing`
   blocks, which is also where chunks and markdown put them. A chart's
   `drawing` holds its data as a table (first row the header) and has no `alt`
@@ -566,7 +571,8 @@ rules are in
   paragraphs, fenced code, lists and pipe tables in Markdown; paragraphs
   split on blank lines, setext and all-caps headings, lists, tables and
   code in plain text. Fields are cleaned for reading: heading text without
-  `#`, list items without markers, inline markup stripped.
+  `#`, inline markup stripped, and a list item's number in `marker` instead of
+  its text. Bullets have no `marker`.
 - **`source` keeps the file exactly**: the blocks' sources joined are the
   body, so chunks and markdown from the JSON equal the file's. A file that is
   only whitespace has no blocks, so its markdown (that whitespace) is not
@@ -600,6 +606,7 @@ rules are in
 
 **Legacy `.doc` and `.ppt`**
 
+- **List items have no `marker`**: the numbers in these files are not read.
 - **Blocks are the paragraphs the binary reader finds**: headings,
   paragraphs, list items (grouped into lists, with their depth) and tables
   (each row with its own cells). A `.doc` page break is a `page_break`

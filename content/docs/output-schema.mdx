@@ -53,6 +53,38 @@ There is **no streaming function on the dispatch layer** in `rs-chunks`.
 `chunks_rs::formats::pdf::stream` and friends. See [Streaming](/docs/streaming).
 </LangOnly>
 
+## List numbers
+
+A numbered item's text starts with its number, as the document shows it. Bullets
+are left out, and the indent shows the level:
+
+```html
+<ol start="3">
+  <li>Unpack the box
+    <ul><li>Keep the foam</li></ul>
+  </li>
+  <li>Plug it in</li>
+</ol>
+```
+
+```json
+{ "content": "3. Unpack the box\n  Keep the foam\n4. Plug it in", "content_type": "bullet_list" }
+```
+
+| Format | The number in `content` |
+| --- | --- |
+| Word (`.docx` family), OpenDocument, PowerPoint | Counted from the file's own list settings: `1.`, `a)`, `(iv)`, `1.1.` |
+| PDF, RTF, plain text | The number printed in the file |
+| Markdown | The number as written. A list typed `1.` `1.` `1.` counts 1, 2, 3 |
+| HTML, EPUB | Counted as a browser does, from `start`, `value`, `reversed` and `type`. Numbers hidden with `list-style: none` on the list or item itself are left out; style sheets are not read |
+| Email, notebooks | As in HTML and Markdown, but letters and Roman numerals in HTML become `1.`, `2.`, `3.` |
+| Legacy `.doc` and `.ppt` | Not read, so there is no number |
+
+Numbers of lists inside table cells are not read, and Word's automatic heading
+numbers are not in `content`; the [structured JSON](/docs/structured-json) has
+them as the heading's `numbering`. The one mode that marks bullets is `semantic`
+on Word files, which starts them with `- `.
+
 ## Order and indexing
 
 Chunks come back in **document order** — the order a person reads the file in.

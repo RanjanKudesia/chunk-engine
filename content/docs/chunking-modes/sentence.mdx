@@ -38,6 +38,7 @@ tail is normal.
   them.
 - Word and Markdown do not split after common titles and abbreviations such as
   `Dr.`, `e.g.` or `i.e.`. Plain text and HTML do split there.
+- A list number (`1.`, `b)`, `iv.`) stays with the item it starts.
 
 ## What it emits
 
@@ -50,7 +51,7 @@ tail is normal.
 
 Measured: `code_heavy.md` → 13 `sentence` + 22 `heading` + 17 `code_block` +
 2 `table`; `_stress_big_list.md` → 63 `bullet_list` + 1 `sentence` +
-1 `heading`; `all_round.docx` → 11 `sentence` and nothing else.
+1 `heading`; `all_round.docx` → 15 `sentence` and nothing else.
 
 If your pipeline assumes `content_type == "sentence"`, a list-heavy Markdown
 document will silently drop almost all of its content.
