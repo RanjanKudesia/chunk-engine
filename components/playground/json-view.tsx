@@ -74,6 +74,7 @@ function Annotations({ doc }: { doc: StructuredDocument }) {
   const slides = a.slides ?? [];
   const sheets = a.sheets ?? [];
   const chapters = a.chapters ?? [];
+  const revisions = a.revisions ?? [];
   return (
     <>
       {chapters.length ? (
@@ -100,6 +101,9 @@ function Annotations({ doc }: { doc: StructuredDocument }) {
               <li key={i} className={cn(sh.error && "opacity-50")}>
                 <span className="mr-2 font-mono text-[10px] text-muted-foreground">sheet {i + 1}</span>
                 {sh.name}
+                {sh.hidden ? <span className="ml-1 font-mono text-[10px] text-muted-foreground">· {sh.hidden.replace("_", " ")}</span> : null}
+                {sh.hidden_rows?.length ? <span className="block pl-4 text-xs text-muted-foreground">hidden rows {sh.hidden_rows.join(", ")}</span> : null}
+                {sh.hidden_columns?.length ? <span className="block pl-4 text-xs text-muted-foreground">hidden columns {sh.hidden_columns.join(", ")}</span> : null}
                 {sh.error ? <span className="block pl-4 text-xs text-muted-foreground">not readable: {sh.error}</span> : null}
                 {(sh.tables ?? []).map((t) => (
                   <span key={t.name} className="block pl-4 text-xs text-muted-foreground">
@@ -154,9 +158,27 @@ function Annotations({ doc }: { doc: StructuredDocument }) {
               <li key={`${n.kind}-${n.id}`}>
                 <span className="mr-2 font-mono text-[10px] text-muted-foreground">
                   {n.kind} {n.id}
-                  {n.block !== undefined ? ` → #${n.block}` : ""}
+                  {n.block !== undefined ? ` → #${n.block}${n.offset !== undefined ? ` @${n.offset}` : ""}` : ""}
                 </span>
                 {n.text}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {revisions.length ? (
+        <>
+          <Heading>tracked changes · {revisions.length}</Heading>
+          <ul className="space-y-1 text-sm text-foreground/90">
+            {revisions.map((r, i) => (
+              <li key={i}>
+                <span className="mr-2 font-mono text-[10px] text-muted-foreground">
+                  {r.kind.replace("_", " ")}
+                  {r.author ? ` · ${r.author}` : ""}
+                  {r.date ? ` · ${r.date.slice(0, 10)}` : ""}
+                  {r.block !== undefined ? ` → #${r.block}` : ""}
+                </span>
+                <span className="whitespace-pre-wrap">{r.text}</span>
               </li>
             ))}
           </ul>

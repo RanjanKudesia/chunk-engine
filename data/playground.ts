@@ -163,7 +163,6 @@ const CT_COLORS: Record<string, string> = {
   sliding_window: "#14b8a6",
   sentence: "#eab308",
   page_aware: "#3b82f6",
-  footnote_caption: "#a78bfa",
   header_footer: "#94a3b8",
   image: "#ec4899",
   row_group: "#0ea5e9",

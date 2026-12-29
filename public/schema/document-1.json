@@ -138,6 +138,16 @@
           "type": "integer",
           "minimum": 0,
           "description": "The record of a JSON / JSON Lines file the block came from, from 0."
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The first line of a .txt or .md file the block was read from, from 1. CR LF, LF and a lone CR each end one line."
+        },
+        "line_end": {
+          "type": "integer",
+          "minimum": 2,
+          "description": "The block's last line, inclusive; absent when it is line."
         }
       },
       "required": [],
@@ -177,6 +187,14 @@
         "field": {
           "type": "string",
           "description": "Field this run displays the result of (PAGE, TOC, REF, DATE, ...)."
+        },
+        "ruby": {
+          "type": "string",
+          "description": "The phonetic reading printed above text (furigana, pinyin). Not part of the block's text."
+        },
+        "hidden": {
+          "const": true,
+          "description": "Word only: text formatted as hidden."
         }
       },
       "required": [
@@ -207,6 +225,10 @@
     "cell": {
       "type": "object",
       "properties": {
+        "hidden": {
+          "const": true,
+          "description": "Word only: some of the cell's text is formatted as hidden."
+        },
         "text": {
           "type": "string"
         },
@@ -245,6 +267,11 @@
     "row": {
       "type": "object",
       "properties": {
+        "before": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Grid columns the row skips ahead of its first cell (DOCX w:gridBefore)."
+        },
         "cells": {
           "type": "array",
           "items": {
@@ -293,6 +320,10 @@
           },
           "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
         },
+        "region": {
+          "enum": ["header", "navigation", "footer", "sidebar"],
+          "description": "HTML and EPUB only: the part of the page the block is in, when it is not the page's content."
+        },
         "style": {
           "type": "string",
           "description": "The source's style name, when it has one."
@@ -334,6 +365,16 @@
           "minimum": 0,
           "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
         },
+        "cell_line": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Only on a block nested in a table cell that is not after all of the cell's text: the number of lines of the cell's text that come before it."
+        },
+        "heading_level": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Only on the first picture of a heading that has no text, and so no heading block: that heading's level."
+        },
         "source": {
           "type": "string",
           "description": "The block as written in a Markdown or plain-text file, from where it starts to where the next block starts; joined in order the sources are the body. Read in place of the block's other fields by chunk_document and render_markdown, so remove it after editing the block."
@@ -366,6 +407,10 @@
                 "minimum": 0
               },
               "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
+            },
+            "region": {
+              "enum": ["header", "navigation", "footer", "sidebar"],
+              "description": "HTML and EPUB only: the part of the page the block is in, when it is not the page's content."
             },
             "style": {
               "type": "string",
@@ -407,6 +452,16 @@
               "type": "integer",
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+            },
+            "cell_line": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Only on a block nested in a table cell that is not after all of the cell's text: the number of lines of the cell's text that come before it."
+            },
+            "heading_level": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Only on the first picture of a heading that has no text, and so no heading block: that heading's level."
             },
             "source": {
               "type": "string",
@@ -456,6 +511,10 @@
               },
               "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
             },
+            "region": {
+              "enum": ["header", "navigation", "footer", "sidebar"],
+              "description": "HTML and EPUB only: the part of the page the block is in, when it is not the page's content."
+            },
             "style": {
               "type": "string",
               "description": "The source's style name, when it has one."
@@ -496,6 +555,16 @@
               "type": "integer",
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+            },
+            "cell_line": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Only on a block nested in a table cell that is not after all of the cell's text: the number of lines of the cell's text that come before it."
+            },
+            "heading_level": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Only on the first picture of a heading that has no text, and so no heading block: that heading's level."
             },
             "source": {
               "type": "string",
@@ -537,6 +606,10 @@
               },
               "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
             },
+            "region": {
+              "enum": ["header", "navigation", "footer", "sidebar"],
+              "description": "HTML and EPUB only: the part of the page the block is in, when it is not the page's content."
+            },
             "style": {
               "type": "string",
               "description": "The source's style name, when it has one."
@@ -577,6 +650,16 @@
               "type": "integer",
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+            },
+            "cell_line": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Only on a block nested in a table cell that is not after all of the cell's text: the number of lines of the cell's text that come before it."
+            },
+            "heading_level": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Only on the first picture of a heading that has no text, and so no heading block: that heading's level."
             },
             "source": {
               "type": "string",
@@ -619,6 +702,10 @@
               },
               "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
             },
+            "region": {
+              "enum": ["header", "navigation", "footer", "sidebar"],
+              "description": "HTML and EPUB only: the part of the page the block is in, when it is not the page's content."
+            },
             "style": {
               "type": "string",
               "description": "The source's style name, when it has one."
@@ -659,6 +746,16 @@
               "type": "integer",
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+            },
+            "cell_line": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Only on a block nested in a table cell that is not after all of the cell's text: the number of lines of the cell's text that come before it."
+            },
+            "heading_level": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Only on the first picture of a heading that has no text, and so no heading block: that heading's level."
             },
             "source": {
               "type": "string",
@@ -697,6 +794,10 @@
               },
               "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
             },
+            "region": {
+              "enum": ["header", "navigation", "footer", "sidebar"],
+              "description": "HTML and EPUB only: the part of the page the block is in, when it is not the page's content."
+            },
             "style": {
               "type": "string",
               "description": "The source's style name, when it has one."
@@ -737,6 +838,16 @@
               "type": "integer",
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+            },
+            "cell_line": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Only on a block nested in a table cell that is not after all of the cell's text: the number of lines of the cell's text that come before it."
+            },
+            "heading_level": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Only on the first picture of a heading that has no text, and so no heading block: that heading's level."
             },
             "source": {
               "type": "string",
@@ -775,6 +886,10 @@
               },
               "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
             },
+            "region": {
+              "enum": ["header", "navigation", "footer", "sidebar"],
+              "description": "HTML and EPUB only: the part of the page the block is in, when it is not the page's content."
+            },
             "style": {
               "type": "string",
               "description": "The source's style name, when it has one."
@@ -816,6 +931,16 @@
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
             },
+            "cell_line": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Only on a block nested in a table cell that is not after all of the cell's text: the number of lines of the cell's text that come before it."
+            },
+            "heading_level": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Only on the first picture of a heading that has no text, and so no heading block: that heading's level."
+            },
             "source": {
               "type": "string",
               "description": "The block as written in a Markdown or plain-text file, from where it starts to where the next block starts; joined in order the sources are the body. Read in place of the block's other fields by chunk_document and render_markdown, so remove it after editing the block."
@@ -823,12 +948,20 @@
             "alt": {
               "type": "string"
             },
+            "object": {
+              "type": "string",
+              "description": "ProgID of the embedded object the drawing stands for (Excel.Sheet.12)."
+            },
             "blocks": {
               "type": "array",
               "items": {
                 "$ref": "#/definitions/block"
               },
               "description": "What the drawing holds as content: a chart's data table, SmartArt's text."
+            },
+            "shape": {
+              "const": true,
+              "description": "A bare shape (no picture, content or description): Markdown and chunks show no placeholder for it. Word only."
             }
           },
           "required": [
@@ -857,6 +990,10 @@
               },
               "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
             },
+            "region": {
+              "enum": ["header", "navigation", "footer", "sidebar"],
+              "description": "HTML and EPUB only: the part of the page the block is in, when it is not the page's content."
+            },
             "style": {
               "type": "string",
               "description": "The source's style name, when it has one."
@@ -897,6 +1034,16 @@
               "type": "integer",
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+            },
+            "cell_line": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Only on a block nested in a table cell that is not after all of the cell's text: the number of lines of the cell's text that come before it."
+            },
+            "heading_level": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Only on the first picture of a heading that has no text, and so no heading block: that heading's level."
             },
             "source": {
               "type": "string",
@@ -935,6 +1082,10 @@
               },
               "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
             },
+            "region": {
+              "enum": ["header", "navigation", "footer", "sidebar"],
+              "description": "HTML and EPUB only: the part of the page the block is in, when it is not the page's content."
+            },
             "style": {
               "type": "string",
               "description": "The source's style name, when it has one."
@@ -975,6 +1126,16 @@
               "type": "integer",
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+            },
+            "cell_line": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Only on a block nested in a table cell that is not after all of the cell's text: the number of lines of the cell's text that come before it."
+            },
+            "heading_level": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Only on the first picture of a heading that has no text, and so no heading block: that heading's level."
             },
             "source": {
               "type": "string",
@@ -1014,6 +1175,10 @@
               },
               "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
             },
+            "region": {
+              "enum": ["header", "navigation", "footer", "sidebar"],
+              "description": "HTML and EPUB only: the part of the page the block is in, when it is not the page's content."
+            },
             "style": {
               "type": "string",
               "description": "The source's style name, when it has one."
@@ -1054,6 +1219,16 @@
               "type": "integer",
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
+            },
+            "cell_line": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Only on a block nested in a table cell that is not after all of the cell's text: the number of lines of the cell's text that come before it."
+            },
+            "heading_level": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Only on the first picture of a heading that has no text, and so no heading block: that heading's level."
             },
             "source": {
               "type": "string",
@@ -1085,6 +1260,10 @@
               },
               "description": "Ids of the headings this block sits under, outermost first. A heading's path holds its ancestors, not itself."
             },
+            "region": {
+              "enum": ["header", "navigation", "footer", "sidebar"],
+              "description": "HTML and EPUB only: the part of the page the block is in, when it is not the page's content."
+            },
             "style": {
               "type": "string",
               "description": "The source's style name, when it has one."
@@ -1126,6 +1305,16 @@
               "minimum": 0,
               "description": "Id of an earlier block from the same source paragraph: a picture or a break that shares a paragraph with text (or with another picture) instead of having one of its own. Absent on a paragraph's first block. Word only."
             },
+            "cell_line": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Only on a block nested in a table cell that is not after all of the cell's text: the number of lines of the cell's text that come before it."
+            },
+            "heading_level": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Only on the first picture of a heading that has no text, and so no heading block: that heading's level."
+            },
             "source": {
               "type": "string",
               "description": "The block as written in a Markdown or plain-text file, from where it starts to where the next block starts; joined in order the sources are the body. Read in place of the block's other fields by chunk_document and render_markdown, so remove it after editing the block."
@@ -1149,6 +1338,10 @@
           "type": "string"
         },
         "block": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offset": {
           "type": "integer",
           "minimum": 0
         }
@@ -1311,6 +1504,24 @@
           },
           "description": "Named cell ranges (ODS)."
         },
+        "hidden": {
+          "enum": ["hidden", "very_hidden"],
+          "description": "The sheet is not shown."
+        },
+        "hidden_rows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Hidden or filtered-out rows, numbered from 1: \"3\", \"5:9\"."
+        },
+        "hidden_columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Hidden columns by letter: \"B\", \"D:F\"."
+        },
         "print_areas": {
           "type": "array",
           "items": {
@@ -1405,6 +1616,13 @@
             "$ref": "#/definitions/comment"
           }
         },
+        "revisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/revision"
+          },
+          "description": "Tracked insertions and deletions, in document order. The blocks are the accepted view."
+        },
         "headers": {
           "type": "array",
           "items": {
@@ -1449,6 +1667,38 @@
       "required": [],
       "additionalProperties": false
     },
+    "revision": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "inserted",
+            "deleted",
+            "moved_from",
+            "moved_to"
+          ]
+        },
+        "author": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "block": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Id of the block the change sits in; absent when nothing is left of it there."
+        }
+      },
+      "required": [
+        "kind",
+        "text"
+      ],
+      "additionalProperties": false
+    },
     "pagination": {
       "type": "object",
       "additionalProperties": false,
@@ -1463,9 +1713,10 @@
           "enum": [
             "layout",
             "breaks",
-            "physical"
+            "physical",
+            "estimated"
           ],
-          "description": "layout: the producing application's saved layout (Word's lastRenderedPageBreak); breaks: only author-forced page breaks; physical: real pages (PDF)."
+          "description": "layout: the producing application's saved layout (Word's lastRenderedPageBreak); breaks: only author-forced page breaks; physical: real pages (PDF); estimated: a word-processing file with no saved layout, pages estimated from forced breaks and every 15 paragraphs."
         },
         "pages": {
           "type": "integer",

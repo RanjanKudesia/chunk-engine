@@ -58,6 +58,7 @@ function Spans({ text, spans }: { text: string; spans?: Span[] }) {
     <>
       {spans.map((s, i) => {
         let node: React.ReactNode = s.text;
+        if (s.ruby) node = <ruby>{node}<rp>(</rp><rt>{s.ruby}</rt><rp>)</rp></ruby>;
         if (s.code) node = <code className="font-mono text-[0.9em]">{node}</code>;
         if (s.superscript) node = <sup>{node}</sup>;
         if (s.subscript) node = <sub>{node}</sub>;
@@ -97,6 +98,11 @@ function Pill({ block, label }: { block: Block; label: string }) {
       >
         {label}
       </span>
+      {block.region ? (
+        <span className="rounded bg-surface-2 px-1 font-mono text-[10px] text-muted-foreground" title="Part of the page, not its content">
+          {block.region}
+        </span>
+      ) : null}
       {block.style ? (
         <span className="font-mono text-[10px] text-muted-foreground/70">{block.style}</span>
       ) : null}
@@ -122,8 +128,14 @@ function Pill({ block, label }: { block: Block; label: string }) {
         </span>
       ) : null}
       {block.location?.page ? (
-        <span className="font-mono text-[10px] text-muted-foreground/70" title="Estimated page">
+        <span className="font-mono text-[10px] text-muted-foreground/70" title="Page">
           p{block.location.page}
+        </span>
+      ) : null}
+      {block.location?.line ? (
+        <span className="font-mono text-[10px] text-muted-foreground/70" title="Source lines">
+          L{block.location.line}
+          {block.location.line_end ? `–${block.location.line_end}` : ""}
         </span>
       ) : null}
       {block.control?.placeholder ? (
@@ -225,7 +237,7 @@ function BlockView({ block }: { block: Block }) {
         </Frame>
       );
     case "table": {
-      const cols = Math.max(0, ...block.rows.map((r) => r.cells.reduce((n, c) => n + (c.colspan ?? 1), 0)));
+      const cols = Math.max(0, ...block.rows.map((r) => r.cells.reduce((n, c) => n + (c.colspan ?? 1), r.before ?? 0)));
       return (
         <Frame block={block} label={`table · ${block.rows.length}×${cols}`}>
           <div className="overflow-x-auto">
@@ -233,6 +245,7 @@ function BlockView({ block }: { block: Block }) {
               <tbody>
                 {block.rows.map((r, ri) => (
                   <tr key={ri}>
+                    {r.before ? <td colSpan={r.before} /> : null}
                     {r.cells.map((c, ci) => {
                       const Tag = r.header ? "th" : "td";
                       const spanned = (c.rowspan ?? 1) > 1 || (c.colspan ?? 1) > 1;
@@ -248,7 +261,7 @@ function BlockView({ block }: { block: Block }) {
                             (r.header ? "font-semibold" : "font-normal")
                           }
                         >
-                          <Spans text={c.text} spans={c.spans} />
+                          {c.text}
                           {c.blocks?.length ? (
                             <div className="mt-1.5">
                               <BlockList blocks={c.blocks} />
@@ -279,7 +292,7 @@ function BlockView({ block }: { block: Block }) {
       );
     case "drawing":
       return (
-        <Frame block={block} label="drawing">
+        <Frame block={block} label={block.shape ? "drawing · shape" : block.object ? `drawing · ${block.object}` : "drawing"}>
           <p className="flex items-start gap-2 text-sm text-foreground/80">
             <ImageIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             {block.alt ? <span className="min-w-0 whitespace-pre-wrap italic">{block.alt}</span> : <span className="text-muted-foreground">chart, shape or other drawing — no description</span>}
