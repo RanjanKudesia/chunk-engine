@@ -30,6 +30,15 @@ tail is normal.
   carries `actual_sentence_count: 0`, which is the tell: it was never sentence-split.
 </Callout>
 
+## Where sentences end
+
+- A sentence ends at `.`, `!` and `?` followed by space, and at the Chinese,
+  Japanese, Hindi and Arabic marks (`。！？।؟۔`), with or without a space.
+- A chunk that takes from two paragraphs keeps the paragraph break between
+  them.
+- Word and Markdown do not split after common titles and abbreviations such as
+  `Dr.`, `e.g.` or `i.e.`. Plain text and HTML do split there.
+
 ## What it emits
 
 | Format | `content_type` values emitted |

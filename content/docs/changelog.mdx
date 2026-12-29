@@ -22,6 +22,80 @@ is the newest release; for what a registry is serving right now, check
   files from 0.6.1.
 </Callout>
 
+## 0.8.0
+
+*Unreleased.*
+
+**Before you upgrade**
+
+- Chunk text and chunk boundaries change in many formats, so re-index your
+  documents.
+- Structured JSON can now say `basis: "estimated"` in `pagination`. A 0.7.1
+  reader refuses that value.
+- Invalid mode arguments now raise instead of returning chunks. See
+  [Error Handling](/docs/error-handling#invalid-mode-parameters).
+
+**Security**
+
+- `py-chunks` downloads URLs only over `http` and `https`, only from public
+  addresses, with a size limit and checked redirects. See
+  [URL sources](/docs/error-handling#url-sources).
+- Local images named by an HTML file are read only from that file's folder.
+- Files that unpack to too much, and workbooks with huge grids, are refused.
+
+**Word**
+
+- Charts are read, and embedded objects are named.
+- Text formatted as hidden is marked. Tracked changes are listed in the JSON,
+  moved text is no longer repeated, and footnotes are marked in the Markdown.
+- Ruby readings are kept in the JSON.
+- Files with no saved layout get one page estimate in every mode.
+- Short paragraphs, headings and tables are no longer dropped by some modes,
+  and `default` keeps reading order.
+- Equations are written in linear form, such as `x^2` and `(p-v)/dg`.
+
+**PowerPoint, legacy `.doc` and `.ppt`**
+
+- Slides follow the presentation's slide list.
+- `.ppt` text boxes are no longer lost, and speaker notes are read.
+- `.doc` keeps tabs and the paragraph after a page break.
+
+**Spreadsheets and CSV**
+
+- A title above a table is no longer taken as its header.
+- `table` mode keeps the rows outside declared tables.
+- Hidden sheets, rows and columns are marked.
+- CSV keeps rows after a stray quote in a tab-separated file.
+
+**PDF**
+
+- Text chunks say which pages they hold.
+- Scanned pages are drawn with PDFium directly.
+
+**HTML, EPUB, Markdown and text**
+
+- HTML keeps text that was lost around comments, tables and `<pre>`, and nested
+  lists keep their levels.
+- Header, navigation, footer and sidebar text is labelled.
+- Images are blocks in the structured JSON.
+- Sentences end at Chinese, Japanese, Hindi and Arabic marks, and a sentence
+  chunk keeps paragraph breaks.
+- Fenced code stays fenced when it is split.
+- Text files with a few bad bytes are still read as UTF-8, and UTF-32 and
+  EBCDIC files are read.
+
+**E-mail, OpenDocument, RTF and notebooks**
+
+- `.msg` keeps the recipients and attachments of embedded messages.
+- OpenDocument files give comments, headers, footers and every picture.
+- Deleted tracked text is left out of `.odt`, `.odp` and `.rtf`.
+- Notebooks keep JPEG, GIF and WebP outputs.
+
+**Python and JavaScript**
+
+- `fit_tokens` / `fitTokens` keep the source text's line breaks, repeat table
+  headers and keep code fenced.
+
 ## 0.7.1
 
 *Released 2026-12-22.* Chunk output is unchanged, so there is no need to

@@ -48,24 +48,13 @@ DOCX is not a valid zip archive: invalid Zip archive: Could not find EOCD
 ```
 
 <Callout type="warn" title="Branch on `kind`, not on message text">
-  The **parameter-range** sentences now agree. Some formats validate their
-  numeric ranges in the SDK's own host layer rather than in the engine, but
-  every one of those layers has been aligned on the engine's own wording, so
-  `window_size must be greater than 0`, `sentences_per_chunk must be greater
-  than 0`, `paragraphs_per_page must be greater than 0` and `overlap must be
-  less than window_size` are byte-identical across all three SDKs and all
-  formats. (Where a format *renames* the parameter the sentence names the
-  format's own knob — CSV/TSV report `rows_per_chunk must be greater than 0`
-  for a zero `paragraphs_per_page`, because that is what the value maps onto.)
+  The argument errors listed under
+  [Invalid mode parameters](#invalid-mode-parameters) use the same sentences in
+  all three SDKs. Other messages can differ, such as the unsupported-extension
+  and invalid-mode messages below.
 
-  Two host-layer messages still differ between SDKs, and they are covered
-  below: the **unsupported-extension** message and the **invalid-mode**
-  message.
-
-  So still do not match on message text. The reliable contract is the **`kind`**
-  (`"invalid-arg"`) in JavaScript and Rust and the **exception type**
-  (`ValueError`) in Python — those agree across all three SDKs and all formats.
-  Treat `message` as something to log and show, not something to branch on.
+  The reliable contract is the **`kind`** (`"invalid-arg"`) in JavaScript and
+  Rust and the **exception type** (`ValueError`) in Python.
 </Callout>
 
 Two further gaps sit in messages Python builds in its **own** validation layer,
@@ -100,19 +89,9 @@ Both SDKs agree on the *classification* — `ValueError` in Python,
 differs. Do not pattern-match an invalid-mode message across SDKs.
 
 <Callout type="info" title="`kind` is a reliable argument/parse split">
-  Every caller-argument mistake — unknown `mode`, `overlap >= window_size`,
-  `window_size = 0`, `sentences_per_chunk = 0`, `paragraphs_per_page = 0` —
-  arrives as `kind: "invalid-arg"` in JavaScript and `ValueError` in
-  Python, for every format and on both the path and the bytes route. Branch on
-  `kind` (or on the exception type in Python); it is the stable signal.
-  Engine-raised message *text* is byte-identical across SDKs and safe to match
-  on too, but the two host-layer messages above are not.
-
-  **Range checks are scoped to the mode that reads the parameter**, which is
-  what you want: `paragraphs_per_page = 0` is rejected in `page_aware` and
-  ignored in `default`, exactly as `window_size = 0` is rejected in
-  `sliding_window` and ignored elsewhere. A parameter a mode never reads is
-  never validated against.
+  Every caller-argument mistake arrives as `kind: "invalid-arg"` in JavaScript
+  and `ValueError` in Python, for every format, on both the path and the bytes
+  route.
 </Callout>
 
 <Callout type="info" title="EPUB validates its arguments (fixed)">
@@ -164,9 +143,9 @@ wrapper performs before the engine is reached:
 | `opts` is not an object (a string, a number) | `"invalid-arg"` | `opts must be an object, got string.` |
 | A **getter** on `opts` throws | `"invalid-arg"` | `opts.windowSize could not be read: boom` |
 | `filename` / `mode` is not a string | `"invalid-arg"` | `filename must be a string, got number.` |
-| A numeric option is not a number, or is `NaN` | `"invalid-arg"` | `windowSize must be a number, got string.` |
-| A numeric option is fractional | `"invalid-arg"` | `windowSize must be an integer, got 2.5.` |
-| A numeric option is negative | `"invalid-arg"` | `window_size must be greater than 0` |
+| A numeric option is not a number | `"invalid-arg"` | `windowSize must be a number, got string.` |
+| A numeric option the mode reads is fractional or `NaN` | `"invalid-arg"` | `window_size must be an integer, got 2.5` |
+| A numeric option the mode reads is zero or negative | `"invalid-arg"` | `window_size must be greater than 0` |
 | A path that cannot be read (missing file, permissions, a directory) | `"io"` | `ENOENT: no such file or directory, open './missing.md'` |
 | A `Blob` whose `arrayBuffer()` rejects | `"io"` | the rejection's own message |
 
@@ -175,23 +154,6 @@ The contract is complete: there is no input for which `getChunks` /
 `getChunks(bytes, null)` is treated as `getChunks(bytes)` — `null` is how an
 untyped caller spells "no options" — so it fails on the missing filename, with
 `kind: "invalid-arg"`, rather than on a dereference.
-
-<Callout type="info" title="Two deliberate choices in that table">
-  **Out-of-range numbers reuse the engine's sentence** (`window_size must be
-  greater than 0`, snake_case), so the message is the same whichever side
-  rejects. **Type mistakes name the camelCase key you actually typed**
-  (`windowSize must be an integer`), because they have no engine counterpart.
-
-  **Zero is left to the engine.** `windowSize: 0` and `paragraphsPerPage: 0`
-  are not caught host-side, so the message names the parameter the *target
-  format* uses — `paragraphsPerPage: 0` on a CSV reports `rows_per_chunk must
-  be greater than 0`, which is the knob that value actually maps onto. A
-  host-side duplicate would have replaced that with a misleading sentence.
-  `overlap: 0` remains legal.
-
-  A failed `Blob` read reports `kind: "io"`, matching what the path branch
-  reports for the same condition: the source's bytes could not be obtained.
-</Callout>
 
 <Callout type="info" title="A missing file is a ChunkError with kind io">
   `getChunks("./missing.md")` reads the path with `node:fs`, and that read is
@@ -228,6 +190,7 @@ reached. Read from `py_chunks/_sources.py` and `py_chunks/_dispatch.py`.
 | Exception | Message | Raised when |
 | --- | --- | --- |
 | `FileNotFoundError` | `File not found: {path}` | The path does not exist. Checked **before** the extension, so a missing `archive.zip` is a `FileNotFoundError`, not an unsupported-type error. |
+| `ValueError` | `refused to download from …` / `only http and https URLs can be downloaded, not …` | A URL the [download rules](#url-sources) refuse. |
 | `ValueError` | `data is empty` | A bytes source is empty (`b""`). |
 | `ValueError` | `filename is required when source is bytes` | Bytes passed with no `filename=`. |
 | `ValueError` | `filename is required when file object has no name` | A file-like object with no `.name` and no `filename=`. |
@@ -277,35 +240,67 @@ error naming the unsupported type.
 
 ## Invalid mode parameters
 
-- `sliding_window`: `window_size` must be &gt; 0 and `overlap` must be **strictly
-  less than** `window_size` — it is not clamped.
-- `sentence`: `sentences_per_chunk` must be &gt; 0.
-- `page_aware`: `paragraphs_per_page` must be &gt; 0.
-- Passing a `mode` a format doesn't support raises, and the message names the
-  modes that format does accept.
-
-All of these are `ValueError` in Python and `kind: "invalid-arg"` in JavaScript,
-for **every** format — EPUB included — and on both the path and the bytes
-route. The range **sentences** are uniform too: the document formats and the
-spreadsheet family now use the same wording, and so do all three SDKs.
+Bad values raise `ValueError` in Python and a `ChunkError` of kind
+`"invalid-arg"` in JavaScript. They are never replaced by a default.
 
 ```
-overlap must be less than window_size
 window_size must be greater than 0
+overlap must be 0 or more
+overlap must be less than window_size
 sentences_per_chunk must be greater than 0
 paragraphs_per_page must be greater than 0
-rows_per_chunk must be greater than 0     # CSV / TSV, which is what
-                                          # paragraphs_per_page maps onto there
+window_size must be an integer, got 2.5
 ```
 
-The **invalid-mode** sentence is the one that still varies — the two samples
-below are the JavaScript/engine form, and Python words it differently (see the
-message-parity section above). Treat them as illustrative, not a contract:
-branch on `kind` / the exception type.
+- A mode ignores the arguments it does not read. `window_size=0` is accepted
+  in `default` mode.
+- The one exception: CSV, TSV and spreadsheets read `sentences_per_chunk` as
+  the number of rows in a chunk, so they refuse `0` in every mode.
+- An unknown `mode` raises too, and the message names the modes the format
+  accepts. Its wording differs between Python and JavaScript.
+
+## URL sources
+
+<LangOnly id="py">
+`get_chunks` and the other entry points can download from a URL. Because a URL
+may come from your own users, the download is restricted:
+
+- Only `http` and `https`.
+- Only public addresses. Set `PY_CHUNKS_ALLOW_PRIVATE_URLS=1` to allow private
+  ones.
+- At most 200 MB. Set `PY_CHUNKS_MAX_DOWNLOAD_MB` to change the limit.
+- At most 5 redirects, and never from `https` to `http`.
+
+A refused URL raises `ValueError`:
 
 ```
-mode must be one of [page_aware, row, semantic, sheet, sliding_window, table] for XLSX, got: 'nope'
-mode must be 'row', 'default', 'sliding_window', or 'page_aware' for CSV
+refused to download from '10.0.0.1': it is not a public address (set PY_CHUNKS_ALLOW_PRIVATE_URLS=1 to allow it)
+```
+
+Behind a proxy, the proxy resolves host names, so only `localhost` and private
+addresses written as numbers are refused.
+</LangOnly>
+
+<LangOnly id="js, rs">
+Only py-chunks downloads URLs.
+</LangOnly>
+
+## Files that unpack to too much
+
+A small zip file can unpack to gigabytes. These limits are checked before the
+content is read:
+
+| Limit | Applies to |
+| --- | --- |
+| 1 GB unpacked, all parts together | every zip-based format |
+| 128 MB of XML | documents, presentations and books |
+| 50,331,648 grid cells, plus 8 for each filled cell | a whole workbook |
+| 256 MB of cell text, plus 256 bytes for each filled cell, at most 1 GB | a whole workbook |
+
+The error is a parse error (`RuntimeError` in Python). For example:
+
+```
+Refused: the file's XML unpacks to 130 MB; the limit is 128 MB
 ```
 
 ## Async uploads

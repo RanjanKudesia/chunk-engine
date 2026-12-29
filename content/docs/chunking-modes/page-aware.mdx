@@ -19,23 +19,16 @@ A page number is only meaningful if the file records one. Three groups:
 
 | Group | Formats | What you get |
 | --- | --- | --- |
-| **Real page identity** | DOCX (+ DOCM/DOTX/DOTM) | `page_number` on every chunk, plus `page_break_type` naming the marker it came from |
+| **Real page identity** | DOCX (+ DOCM/DOTX/DOTM) | `page_number` in `default`, `structural` and `page_aware`. `page_break_type` in `page_aware`, and in `default` / `structural` when the pages are estimated |
 | **Real page numbers, no break type** | DOC (when the file declares hard breaks) | `page_number` on every chunk. It does **not** emit `page_break_type` — measured across the `.doc` corpus, 0 of 26 chunks carry the key |
 | **Real slide identity** | PPTX (+ POTX/POTM/PPSX/PPSM), PPT, ODP | slide numbers — `slide_range` / `slide_count` (PPTX family), `slide_number` (PPT, ODP). PPT additionally sets `page_number` = slide number |
-| **Synthesized boundaries** | PDF, Markdown, HTML, TXT, JSON/JSONL/NDJSON, EML/MBOX, MSG, ODT, RTF, EPUB, IPYNB | **no `page_number`.** Boundaries are invented by the chunker; `page_break_type` is `heading_boundary` or `estimated` |
+| **Pages as metadata** | PDF | `page_start` / `page_end`: the pages the chunk holds. Chunks are not cut at page boundaries. |
+| **Synthesized boundaries** | Markdown, HTML, TXT, JSON/JSONL/NDJSON, EML/MBOX, MSG, ODT, RTF, EPUB, IPYNB | **no `page_number`.** Boundaries are invented by the chunker; `page_break_type` is `heading_boundary` or `estimated` |
 
-<Callout type="warn" title="PDF page_aware does NOT emit a page number">
-  This is the one that surprises people. A PDF obviously has pages, and
-  `document_metadata.total_pages` reports how many — but the `page_aware`
-  chunker runs over the extracted markdown, not the page grid, so its chunks
-  carry `page_break_type: "estimated"` or `"heading_boundary"` and **no
-  `page_number` key at all**. Verified on `arxiv_1301.3781_word2vec.pdf`
-  (12 pages → 41 chunks, zero of them with a page number).
-
-  If you need PDF page citations, look the chunk's
-  [`blocks`](/docs/structured-json#from-a-chunk-back-to-its-blocks) up in
-  `get_json`: every PDF block has `location.page`. Do not
-  index `chunk["metadata"]["page_number"]` for PDF — the key is not there.
+<Callout type="info" title="PDF page_aware is not one chunk per page">
+  The `page_aware` chunker cuts a PDF at headings and block counts, not at page
+  boundaries. It has no `page_number`. To cite pages, use `page_start` and
+  `page_end`, which every PDF text chunk carries in every mode.
 </Callout>
 
 ## Real input → real output (DOCX)
@@ -102,8 +95,7 @@ several chunks that share its metadata.
   **XLSX family** is included even though it paginates by whole-sheet regions
   and never reads the number — `paragraphs_per_page=1` and `=100` return the
   same chunks — because silently accepting a value that cannot mean anything is
-  worse than refusing it. The sentence names the knob the format actually uses,
-  so CSV/TSV report `rows_per_chunk must be greater than 0`.
+  worse than refusing it. Every format reports `paragraphs_per_page must be greater than 0`.
 
   The check is **scoped to `page_aware`**, the only mode that reads the
   parameter. `get_chunks(path, mode="default", paragraphs_per_page=0)` is

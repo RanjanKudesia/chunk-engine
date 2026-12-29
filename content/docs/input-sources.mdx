@@ -473,6 +473,17 @@ CSV and XLSX. [Streaming](/docs/streaming) has the per-format truth.
 
 </LangOnly>
 
+## HTML files and images
+
+`list_images` / `listImages` reads an HTML file's local images only from the
+folder the HTML file is in, and its subfolders. HTML passed as bytes reads no
+files. Images embedded as `data:` URIs are still returned.
+
+<LangOnly id="py">
+URL sources are restricted: see
+[URL sources](/docs/error-handling#url-sources).
+</LangOnly>
+
 ## Markdown you already parsed
 
 <LangOnly id="js">

@@ -151,8 +151,10 @@ The budget holds on **every** input, including whitespace-free text — CJK
 prose, long URLs, base64, minified code. The split ladder is paragraph →
 sentence → whitespace → a character-level bisection sized by your own counter,
 so an unbreakable-looking run is split at the character level rather than
-silently emitted over budget (before 0.6.4 it leaked through whole). Parts
-reassemble losslessly.
+silently emitted over budget (before 0.6.4 it leaked through whole). The parts
+are exact slices of the chunk's text, so line breaks stay. A Markdown table is
+cut between rows and each part repeats the header. Fenced code is cut between
+lines and each part is fenced.
 
 Pass `overlap` to share tokens between the parts of a chunk that had to be
 split — an integer token count, or a fraction of the budget in `(0, 1)`:

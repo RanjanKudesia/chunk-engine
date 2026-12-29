@@ -160,7 +160,7 @@ On top of the core and [`blocks`](#blocks-which-json-blocks-a-chunk-came-from), 
 
 | Format | Extra keys |
 | --- | --- |
-| **PDF** | none. `section_level` in `default`/`structural`. |
+| **PDF** | `page_start`, `page_end`. `section_level` in `default`/`structural`. |
 | **Markdown** | none. `section_level` in `default`/`structural`. |
 | **HTML** | `default`/`structural`: `page_number`, `footnotes_captions` (`list`), `heading_path` — and **no** `section_level` |
 | **TXT** | `default`/`structural`: `page_number`, `footnotes_captions` — and no `section_level`, no `heading_path` |
@@ -174,15 +174,30 @@ On top of the core and [`blocks`](#blocks-which-json-blocks-a-chunk-came-from), 
 | **ODP** | `slide_number` (`int`), `slide_title` (`str \| null`) |
 
 <Callout type="warn" title="PDF emits no page_number — in any mode">
-  This surprises everyone. The key exists on **DOCX** (`default`/`structural`
+  A PDF chunk says which pages it holds in `page_start` and `page_end`.
+  `page_number` exists on **DOCX** (`default`/`structural`
   and `page_aware`), on **DOC** and on **PPT**. HTML, TXT and EPUB emit it in
   `default`/`structural` but it is `null` for every chunk of every fixture in
-  the corpus. PDF never emits it: a PDF chunk locates itself with
-  `section_heading` / `heading_path`, and `document_metadata.total_pages` tells
-  you how long the document is. To find the page a chunk came from, look its
-  `blocks` up in `get_json`: each has `location.page`. For per-page chunks, use
-  `page_aware` and rely on chunk order, or the positional image names.
+  the corpus. PDF never emits it.
 </Callout>
+
+### Where a chunk sits, and what it holds that is not shown
+
+Each key below is present only when there is something to say.
+
+| Key | Type | On |
+| --- | --- | --- |
+| `page_start` / `page_end` | `int` | **PDF**: every text chunk, every mode — the first and last page it holds. **`.doc`**: a chunk that runs over more than one page. |
+| `slide_range` | `[int, int]` | **PPTX** family: every mode. **`.ppt`** and **`.odp`**: a chunk that runs over more than one slide. |
+| `page_break_type` | `str` | **Word**, `default` / `structural`: on a file with no saved layout, where `page_number` is estimated. |
+| `has_hidden_text` | `bool` | **Word**: a chunk that takes from text formatted as hidden. |
+| `regions` | `list[str]` | **HTML**: a chunk with text from the page's `header`, `navigation`, `footer` or `sidebar`. |
+| `sheet_hidden` | `bool` | **Spreadsheets**: a chunk from a hidden sheet. |
+| `hidden_rows` | `list[int]` | **Spreadsheets**: the hidden rows the chunk holds, numbered as the sheet numbers them. |
+| `hidden_columns` | `list[str]` | **Spreadsheets**: the hidden columns, by letter. |
+
+Hidden sheets, rows, columns and text are returned like everything else. These
+keys are how you filter them out.
 
 ### document_metadata by format
 
@@ -494,7 +509,7 @@ chunk closed because the next paragraph would exceed the 1,500-character cap;
 `list_continuation` marks a run of list items held together as one unit.
 
 **`page_break_type`** — `heading_boundary`, `estimated`, `explicit`, `rendered`,
-`section` (DOCX), `slide_boundary` (PPTX).
+`section` (Word), `slide_boundary` (PPTX).
 
 **`block_types`** — `heading`, `paragraph`, `list`, `table`, `code_block`.
 

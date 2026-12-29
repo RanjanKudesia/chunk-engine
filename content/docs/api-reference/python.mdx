@@ -379,6 +379,10 @@ chunk that had to be split; it is deliberately scoped *within* one engine chunk
 boundaries), and overlapped parts still respect `budget` — that is asserted,
 not assumed.
 
+The parts of a split chunk are exact slices of its text, so line breaks stay.
+A Markdown table is cut between rows and each part repeats the header. Fenced
+code is cut between lines and each part is fenced.
+
 The same coercion is exported as `py_chunks.coerce_counter(counter,
 tokenizer_kwargs=None)` if you want the `str -> int` for your own use.
 
