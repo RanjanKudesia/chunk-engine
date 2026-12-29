@@ -295,7 +295,8 @@ content is read:
 | 1 GB unpacked, all parts together | every zip-based format |
 | 128 MB of XML | documents, presentations and books |
 | 50,331,648 grid cells, plus 8 for each filled cell | a whole workbook |
-| 256 MB of cell text, plus 256 bytes for each filled cell, at most 1 GB | a whole workbook |
+| 256 MB of cell text, plus 256 bytes for each filled cell, at most 1 GB | a whole workbook, or a CSV / TSV file |
+| 256 MB of shared formulas, written out for each cell | `.xls` |
 
 The error is a parse error (`RuntimeError` in Python). For example:
 
@@ -329,6 +330,11 @@ for:
 When it is used up, short rows stay short, `header_row` stops at the widest row,
 and long names are cut near 256 bytes and end in `…`. Ordinary files never
 reach it.
+
+Column names longer than 4 KB have an allowance of their own, 16 MB.
+When a chunk that was cut for size keeps only part of its column names, a
+category value, a header, a footer or a note, its metadata says
+`"metadata_truncated": true`.
 
 ## Async uploads
 

@@ -23,7 +23,7 @@ decides how much of that structure survives into a chunk.
 | "A paragraph / a table / a code block" | `default` / `structural` | Finest grain; each chunk is one element with its own `content_type`. |
 | "A fixed token budget" | `sentence` + [`fit_tokens`](/docs/api-reference/python#fit_tokens--fit-chunks-to-a-token-budget) | Modes size in characters (the parity-safe unit); `fit_tokens` / `fitTokens` then guarantee **no chunk exceeds N tokens** under your own tokenizer. |
 | "Recall above all" | `sliding_window` | Overlapping windows; nothing falls in a crack. Costs index size. |
-| "A citable page" | `page_aware` | Only DOCX / DOC carry a real `page_number` — [check the table](/docs/chunking-modes/page-aware#which-formats-have-real-pages) before you build citations. |
+| "A citable page" | `page_aware` | DOCX / DOC carry `page_number`; PDF, ODT and RTF carry `page_start` / `page_end` — [check the table](/docs/chunking-modes/page-aware#which-formats-have-real-pages) before you build citations. |
 | A spreadsheet or CSV | `row` (the default) | Row-per-chunk; `table` / `sheet` / `semantic` group rows instead. |
 
 <Callout type="warn" title="Do not re-split chunk-engine output">

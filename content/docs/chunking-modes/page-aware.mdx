@@ -19,17 +19,20 @@ A page number is only meaningful if the file records one. Three groups:
 
 | Group | Formats | What you get |
 | --- | --- | --- |
-| **Real page identity** | DOCX (+ DOCM/DOTX/DOTM) | `page_number` in `default`, `structural` and `page_aware`. `page_break_type` in `page_aware`, and in `default` / `structural` when the pages are estimated |
+| **Real page identity** | DOCX (+ DOCM/DOTX/DOTM) | `page_number` in every mode, with `page_start` and `page_end` when a chunk runs over several pages. `page_break_type` when the file has explicit breaks or the page is estimated |
 | **Real page numbers, no break type** | DOC (when the file declares hard breaks) | `page_number` on every chunk. It does **not** emit `page_break_type` — measured across the `.doc` corpus, 0 of 26 chunks carry the key |
 | **Real slide identity** | PPTX (+ POTX/POTM/PPSX/PPSM), PPT, ODP | slide numbers — `slide_range` / `slide_count` (PPTX family), `slide_number` (PPT, ODP). PPT additionally sets `page_number` = slide number |
 | **Pages as metadata** | PDF | `page_start` / `page_end`: the pages the chunk holds. Chunks are not cut at page boundaries. |
-| **Synthesized boundaries** | Markdown, HTML, TXT, JSON/JSONL/NDJSON, EML/MBOX, MSG, ODT, RTF, EPUB, IPYNB | **no `page_number`.** Boundaries are invented by the chunker; `page_break_type` is `heading_boundary` or `estimated` |
+| **Pages the file marks** | ODT, RTF | `page_start` / `page_end`, when the file marks its page breaks. No `page_number` |
+| **Synthesized boundaries** | Markdown, HTML, TXT, JSON/JSONL/NDJSON, EML/MBOX, MSG, EPUB, IPYNB, and ODT/RTF with no page marks | **no `page_number`.** Boundaries are invented by the chunker; `page_break_type` is `heading_boundary` or `estimated` |
 
 <Callout type="info" title="PDF page_aware is not one chunk per page">
   The `page_aware` chunker cuts a PDF at headings and block counts, not at page
   boundaries. It has no `page_number`. To cite pages, use `page_start` and
   `page_end`, which every PDF text chunk carries in every mode.
 </Callout>
+
+A table that runs over two pages names its first page only.
 
 ## Real input → real output (DOCX)
 

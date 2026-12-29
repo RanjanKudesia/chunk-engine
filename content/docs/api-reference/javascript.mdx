@@ -303,6 +303,9 @@ interface FitOptions {
 }
 ```
 
+ODT and RTF chunks have `page_start` and no `page_number`: add `"page_start"`
+to `boundaryKeys` to keep their pages apart.
+
 `respectBoundaries` is on by default because merging across a section, page or
 sheet makes the surviving metadata a lie — and it is the fastest way to destroy
 the table-header repetition that makes a retrieved row interpretable.

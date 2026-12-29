@@ -166,7 +166,7 @@ values always concatenate to exactly `text`. From `all_round.docx`:
 ```
 
 A span can carry `bold`, `italic`, `underline`, `strike`, `superscript`,
-`subscript`, `code`, `hidden` (Word text formatted as hidden), `ruby` (Word: the
+`subscript`, `code`, `hidden` (Word text formatted as hidden, or text of a hidden PowerPoint shape), `ruby` (Word: the
 reading printed beside the text, such as furigana; it is not part of `text`), `link` (a URL, or `#bookmark` for a link inside the document) and
 `field` — the field whose result the run displays (`HYPERLINK`, `TOC`, `PAGE`, …).
 A word split across differently formatted runs is joined exactly as Word
@@ -316,10 +316,10 @@ thread closed in Word.
 
 | Key | Entries |
 | --- | --- |
-| `comments` | `id`, `author`, `initials`, `date`, `text`, `blocks`, `parent`, `resolved`; in a spreadsheet also `sheet` and `cell` (`"B7"`) |
-| `footnotes`, `endnotes` | `id`, `text`, `block` (the block that references it), `offset` (where in that block's text the reference is, in characters) |
+| `comments` | `id`, `author`, `initials`, `date`, `text`, `blocks`, `parent`, `resolved`, `hidden`; in a spreadsheet also `sheet` and `cell` (`"B7"`) |
+| `footnotes`, `endnotes` | `id`, `text`, `block` (the block that references it), `offset` (where in that block's text the reference is, in characters; in a table, counted over the cells' texts in reading order), `hidden` |
 | `revisions` | Tracked changes in Word and `.odt`: `kind` (`inserted`, `deleted`, `moved_from`, `moved_to`), `author`, `date`, `text`, `block`. Blocks, chunks and Markdown show the document with the changes accepted. |
-| `headers`, `footers` | `kind` (`default` / `first` / `even`), `section`, `text`, and `unused: true` when the document's own settings mean it is never displayed |
+| `headers`, `footers` | `kind` (`default` / `first` / `even`), `section`, `text`, and `unused: true` when the document's own settings mean it is never displayed, `hidden: true` when some of the text is formatted as hidden |
 | `sheets` | One per worksheet, in order, empty and unreadable ones included: `name`, `error` (why the sheet could not be read), `tables` (named tables: `name`, `range`, `columns`), `named_ranges` (ODS: `name`, `range`), `print_areas`, `hidden` (`hidden` or `very_hidden`), `hidden_rows`, `hidden_columns`, `merged_cells` (`["A2:A5"]`). Hidden content is still returned. |
 | `messages` | One per message of a mailbox (`.mbox`), in file order: `number` (as the markdown's `Message N`), `subject`, `from`, `date`, `message_id`, `in_reply_to`, `references` |
 | `chapters` | One per chapter (EPUB spine document), in reading order, empty ones included: `number`, `href` (its path in the package), `navigation: true` for the book's own table of contents |
@@ -545,8 +545,9 @@ rules are in
 **HTML and EPUB**
 
 - **Blocks are what the engine's HTML reader finds**: headings `<h1>`–`<h6>`,
-  paragraphs, code, lists and tables, in document order. Scripts, styles,
-  `<noscript>`, `<svg>` and `<canvas>` are skipped. Navigation menus are kept,
+  paragraphs, code, lists and tables, in document order. Scripts, styles and
+  `<canvas>` are skipped. Of an inline `<svg>` only its text is read, and
+  `<noscript>` is read only when the page has no other text. Navigation menus are kept,
   marked with `region`. Table cells are text
   only and there is no header flag. A list nested in a list item keeps its
   level.

@@ -394,7 +394,7 @@ Deliberately minimal, and *not* uniform. No extraction chunk carries `blocks`:
 | DOCX | `image_name`, `alt_text` — nothing else |
 | PDF | `image_name` — nothing else |
 | XLSX family | `image_name`, `alt_text`, `sheet_name`, `sheet_index` |
-| PPTX family | `image_name`, `alt_text`, `slide_number`, `document_metadata` |
+| PPTX family and ODP | `image_name`, `alt_text`, `slide_number`, `document_metadata` |
 | HTML | `image_name`, `alt_text`, `document_metadata` |
 | EPUB | `image_name`, `href` |
 | DOC / PPT | `image_name` plus that format's full structural block (`source`, `chunk_index`, `total_chunks`, `paragraph_type: "image"`, `page_number`) |
