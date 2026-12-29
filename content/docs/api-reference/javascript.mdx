@@ -303,13 +303,15 @@ interface FitOptions {
 }
 ```
 
-ODT and RTF chunks have `page_start` and no `page_number`: add `"page_start"`
-to `boundaryKeys` to keep their pages apart.
+ODT and RTF chunks have `page_start` and no `page_number`, so by default they
+merge across pages. Add `"page_start"` to `boundaryKeys` to keep their pages
+apart.
 
 `respectBoundaries` is on by default because merging across a section, page or
 sheet makes the surviving metadata a lie — and it is the fastest way to destroy
 the table-header repetition that makes a retrieved row interpretable.
-`mergeMetadata: "first"` keeps the leading chunk's values and never invents one;
+`mergeMetadata: "first"` keeps the leading chunk's values and never invents one,
+except that `page_end` names the last page the merged text reaches;
 `"union"` collects differing values into an array, so a chunk spanning two pages
 reports both rather than claiming one.
 

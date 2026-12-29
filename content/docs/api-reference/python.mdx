@@ -425,8 +425,8 @@ between this and running a text splitter over the raw document.
 | parameter | why you'd change it |
 |---|---|
 | `min_tokens` | Merge chunks below this into the next one. `0` (default) disables merging entirely — only oversized chunks are touched. |
-| `respect_boundaries` | On by default: never merge across a change of `section_heading`, `page_number` or `sheet_name`. Merging across them would make the surviving metadata a lie, and is the fastest way to destroy table-header repetition. ODT and RTF chunks have `page_start` and no `page_number`: add `"page_start"` to `boundary_keys` to keep their pages apart. |
-| `merge_metadata` | `"first"` keeps the leading chunk's values and never invents one. `"union"` collects differing values into a list, so a chunk spanning two pages reports both rather than claiming one. |
+| `respect_boundaries` | On by default: never merge across a change of `section_heading`, `page_number` or `sheet_name`. Merging across them would make the surviving metadata a lie, and is the fastest way to destroy table-header repetition. ODT and RTF chunks have `page_start` and no `page_number`, so by default they merge across pages: add `"page_start"` to `boundary_keys` to keep their pages apart. |
+| `merge_metadata` | `"first"` keeps the leading chunk's values and never invents one, except that `page_end` names the last page the merged text reaches. `"union"` collects differing values into a list, so a chunk spanning two pages reports both rather than claiming one. |
 | `oversize` | What to do when a single indivisible piece still exceeds the budget: `"split"` cuts it, `"keep"` emits it whole, `"error"` raises naming the chunk. |
 
 An unrecognised value for `merge`, `split`, `merge_metadata` or `oversize`
