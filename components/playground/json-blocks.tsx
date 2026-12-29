@@ -58,6 +58,7 @@ function Spans({ text, spans }: { text: string; spans?: Span[] }) {
     <>
       {spans.map((s, i) => {
         let node: React.ReactNode = s.text;
+        if (s.hidden) node = <span className="underline decoration-dotted opacity-60" title="Hidden text">{node}</span>;
         if (s.ruby) node = <ruby>{node}<rp>(</rp><rt>{s.ruby}</rt><rp>)</rp></ruby>;
         if (s.code) node = <code className="font-mono text-[0.9em]">{node}</code>;
         if (s.superscript) node = <sup>{node}</sup>;
