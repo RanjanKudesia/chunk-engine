@@ -192,7 +192,7 @@ Each key below is present only when there is something to say.
 | `slide_range` | `[int, int]` | **PPTX** family: every mode. **`.ppt`** and **`.odp`**: a chunk that runs over more than one slide. |
 | `page_break_type` | `str` | **Word**: when the file has explicit page breaks or `page_number` is estimated. |
 | `has_hidden_text` | `bool` | **Word**: a chunk that takes from text formatted as hidden, in the body, headers, footers, notes or comments. **PowerPoint**: a chunk with text of a hidden shape. |
-| `metadata_truncated` | `bool` | A header, footer, note, column name or category value in this chunk's metadata was shortened. |
+| `metadata_truncated` | `bool` | Something in this chunk's metadata was shortened: a header, footer, note, column name, category value, name or list. See [long values](/docs/error-handling#long-values). |
 | `regions` | `list[str]` | **HTML**: a chunk with text from the page's `header`, `navigation`, `footer` or `sidebar`. |
 | `sheet_hidden` | `bool` | **Spreadsheets**: a chunk from a hidden sheet. |
 | `hidden_rows` | `list[int]` | **Spreadsheets**: the hidden rows the chunk holds, numbered as the sheet numbers them. |

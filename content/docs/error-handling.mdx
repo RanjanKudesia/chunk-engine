@@ -336,6 +336,23 @@ When a chunk that was cut for size keeps only part of its column names, a
 category value, a header, a footer or a note, its metadata says
 `"metadata_truncated": true`.
 
+## Long values
+
+A file can write one long value once and have it repeated on every chunk or
+run. Ordinary files never reach these limits.
+
+| Value | What happens |
+| --- | --- |
+| A name in chunk metadata: a heading, a `heading_path` part, a slide or section title, a document title or subject, a message field | Cut at 4 KB, ending in ` […]` |
+| A contents list or address list copied into every chunk | Cut to its share of 128 MB over all chunks, never below 16 KB a chunk |
+| Link targets over 256 bytes repeated on many runs | A 16 MB budget for each document; then the text stays and the link is left out, in the JSON and the Markdown |
+| A DOCX list marker over 255 bytes | The plain marker of its level |
+| A notebook language name over 64 bytes | Ignored |
+| A heading style name in the JSON | Cut at 4 KB |
+
+A chunk whose metadata was cut says `"metadata_truncated": true`. Its text is
+unchanged.
+
 ## Async uploads
 
 <LangOnly id="py">
