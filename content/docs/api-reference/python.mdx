@@ -337,7 +337,7 @@ do not. See [Error Handling](/docs/error-handling).
 ```python
 fit_tokens(
     chunks, counter, budget, *,
-    overlap=0,                    # int tokens, or a fraction of budget (Python: 0 <= f < 1)
+    overlap=0,                    # tokens (1 or 1.0), or a fraction 0 <= f < 1 of budget; 1.5 is an error
     tokenizer_kwargs=None,        # forwarded to the tokenizer's encode()
     min_tokens=0,
     merge="forward",              # "forward" | "none"

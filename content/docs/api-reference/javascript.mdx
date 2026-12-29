@@ -157,7 +157,8 @@ cut between rows and each part repeats the header. Fenced code is cut between
 lines and each part is fenced.
 
 Pass `overlap` to share tokens between the parts of a chunk that had to be
-split — an integer token count, or a fraction of the budget in `(0, 1)`:
+split — an integer token count, or a fraction of the budget in `(0, 1)` (`1.0`
+is one token; `1.5` is an error, in Python too):
 
 ```ts
 const fitted = fitTokens(chunks, counter, 512, { overlap: 64 });
