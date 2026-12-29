@@ -63,8 +63,8 @@ async function load(): Promise<WasmModule> {
 }
 
 /** Kick off WASM instantiation early (e.g. on route mount) so the first run is instant. */
-export function preload(): void {
-  void load();
+export async function preload(): Promise<void> {
+  await load();
 }
 
 interface RawChunk {

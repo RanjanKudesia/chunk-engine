@@ -47,7 +47,7 @@ export function PlaygroundClient() {
 
   // Preload the WASM engine once.
   React.useEffect(() => {
-    engine.preload();
+    engine.preload().catch(() => {}); // the run itself reports a failed load
   }, []);
 
   const loadSample = React.useCallback(() => {

@@ -54,6 +54,7 @@ export function useChunkRun({
     const opts = { mode, ...params };
     (async () => {
       try {
+        await engine.preload(); // time the engine, not its download
         const t0 = performance.now();
         let out: RunResult;
         if (method === "json") {
