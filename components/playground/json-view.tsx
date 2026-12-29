@@ -44,6 +44,7 @@ function CommentThread({ c, all, depth }: { c: Comment; all: Comment[]; depth: n
           <span>comment {c.id}</span>
           {c.author ? <span className="text-foreground/80">{c.author}</span> : null}
           {c.date ? <span>{c.date.slice(0, 10)}</span> : null}
+          {c.sheet ? <span>{c.cell ? `${c.sheet}!${c.cell}` : c.sheet}</span> : null}
           {c.blocks?.length ? <span>on #{c.blocks.join(", #")}</span> : null}
           {c.resolved ? <span className="text-brand">resolved</span> : null}
         </p>
@@ -116,6 +117,12 @@ function Annotations({ doc }: { doc: StructuredDocument }) {
                     named range {r.name} · {r.range}
                   </span>
                 ))}
+                {sh.merged_cells?.length ? (
+                  <span className="block pl-4 text-xs text-muted-foreground">
+                    merged {sh.merged_cells.slice(0, 20).join(", ")}
+                    {sh.merged_cells.length > 20 ? ` and ${sh.merged_cells.length - 20} more` : ""}
+                  </span>
+                ) : null}
                 {sh.print_areas?.length ? <span className="block pl-4 text-xs text-muted-foreground">print area {sh.print_areas.join(", ")}</span> : null}
               </li>
             ))}

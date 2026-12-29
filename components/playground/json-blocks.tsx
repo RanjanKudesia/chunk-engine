@@ -255,7 +255,7 @@ function BlockView({ block }: { block: Block }) {
                           key={ci}
                           rowSpan={c.rowspan}
                           colSpan={c.colspan}
-                          title={spanned ? `rowspan ${c.rowspan ?? 1} · colspan ${c.colspan ?? 1}` : undefined}
+                          title={spanned ? `rowspan ${c.rowspan ?? 1} · colspan ${c.colspan ?? 1}` : c.value !== undefined ? `value ${c.value}` : undefined}
                           className={
                             "border border-border px-2 py-1 text-left align-top whitespace-pre-wrap " +
                             (spanned ? "bg-brand/5 " : "") +
