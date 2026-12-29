@@ -93,13 +93,21 @@ export function RenderedView({
       </>
     );
 
+  // The grid viewer cannot open some valid workbooks (one with a comment saved
+  // by openpyxl, for instance), so the engine's Markdown is shown over it. The
+  // host stays mounted at full size for the next file.
   if (ext === "xlsx")
     return (
-      <>
-        {xlsxError ? <p className="p-5 text-sm text-red-500">{xlsxError}</p> : null}
+      <div className="relative h-full">
         {xlsxLoading ? <p className={HINT}>Rendering spreadsheet…</p> : null}
         <div ref={xlsxHostRef} className="h-full w-full" />
-      </>
+        {xlsxError ? (
+          <div className="absolute inset-0 overflow-auto bg-surface p-5">
+            <p className="mb-4 text-sm text-muted-foreground">{xlsxError}</p>
+            <div className="playground-doc" dangerouslySetInnerHTML={{ __html: docHtml }} />
+          </div>
+        ) : null}
+      </div>
     );
 
   // .md / .csv, and the binary .msg / .epub (no lightweight viewer), render

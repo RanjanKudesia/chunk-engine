@@ -185,7 +185,7 @@ export function useRenderedDocument({
         if (cancelled) return;
         await p.preview(ab);
       } catch {
-        if (!cancelled) setXlsxError("Could not render this .xlsx in the browser.");
+        if (!cancelled) setXlsxError("The grid viewer cannot open this .xlsx. This is how chunk-engine reads it:");
       } finally {
         if (!cancelled) setXlsxLoading(false);
       }
