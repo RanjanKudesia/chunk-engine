@@ -12,7 +12,7 @@ import { Limitations } from "@/components/benchmarks/limitations";
 import { FitTokensBench } from "@/components/benchmarks/fit-tokens";
 
 const description =
-  "Extraction coverage and speed vs Docling and Unstructured across a full 654-file corpus on neutral x86 hardware — every figure re-derivable from the committed raw results.";
+  "Extraction coverage and speed vs Docling and Unstructured across a full 654-file corpus on neutral x86 hardware, with every figure traceable to raw results.";
 
 export const metadata: Metadata = {
   title: "Benchmarks",

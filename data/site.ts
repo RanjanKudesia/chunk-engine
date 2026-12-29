@@ -25,6 +25,8 @@ export const site = {
     github: "https://github.com/RanjanKudesia/chunk-engine",
     /** Author profile — used for authorship metadata (JSON-LD), not CTAs. */
     author: "https://github.com/RanjanKudesia",
+    issues: "https://github.com/RanjanKudesia/chunk-engine/issues",
+    license: "https://github.com/RanjanKudesia/chunk-engine/blob/main/LICENSE",
     docs: "/docs",
   },
 

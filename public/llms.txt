@@ -6,7 +6,7 @@ chunk-engine is a document-understanding engine (not a plain text splitter): it 
 
 Install: `pip install py-chunks` · `npm install js-chunks` · `cargo add rs-chunks`.
 
-Core API: `get_chunks(source, mode=...)` / `getChunks(source, { mode })` returns a list of `{ content, content_type, metadata }`; `stream_chunks(...)` / `streamChunks(...)` yields them lazily with constant memory; `get_markdown(...)` / `getMarkdown(...)` converts any document to a Markdown string; images come out via `list_images` / `listImages`.
+Core API: `get_chunks(source, mode=...)` / `getChunks(source, { mode })` returns a list of `{ content, content_type, metadata }`; `stream_chunks(...)` / `streamChunks(...)` yields them one at a time; `get_markdown(...)` / `getMarkdown(...)` converts any document to a Markdown string; `get_json(...)` / `getJson(...)` returns the whole document as structured JSON (blocks, table cells, comments, notes, properties); images come out via `list_images` / `listImages`.
 
 Modes: document formats (DOCX, PDF, PPTX, HTML, Markdown, TXT, email, eBooks, notebooks) support `default`, `structural`, `section`, `semantic`, `sliding_window`, `sentence` and `page_aware`; spreadsheets (XLSX, XLS, ODS) support `row`, `table`, `sheet`, `sliding_window`, `page_aware` and `semantic`; delimited files (CSV, TSV) support `row`, `sliding_window` and `page_aware`.
 
@@ -37,6 +37,7 @@ Every link below points at the raw Markdown of a page. The human-readable HTML l
 - [API Reference](https://www.chunkengine.dev/md/api-reference): full signatures for all three SDKs.
 - [Supported Formats](https://www.chunkengine.dev/md/supported-formats): the 36 extensions and what each yields.
 - [Streaming](https://www.chunkengine.dev/md/streaming): which modes stream, and the memory profile of each format.
+- [Structured JSON](https://www.chunkengine.dev/md/structured-json): the document as typed data, and chunking from an edited copy.
 - [Error Handling](https://www.chunkengine.dev/md/error-handling): the exceptions each SDK raises and when.
 
 ## Guides
@@ -47,7 +48,7 @@ Every link below points at the raw Markdown of a page. The human-readable HTML l
 ## Optional
 
 - [Architecture](https://www.chunkengine.dev/md/architecture): how the Python/JS API reaches the Rust engine.
-- [Benchmarks](https://www.chunkengine.dev/benchmarks): measured against Docling and Unstructured on 473 real files.
+- [Benchmarks](https://www.chunkengine.dev/benchmarks): measured against Docling and Unstructured on a 654-file corpus.
 - [Playground](https://www.chunkengine.dev/playground): chunk a document in the browser via WebAssembly.
 - [Changelog](https://www.chunkengine.dev/md/changelog): release history.
 - [py-chunks on PyPI](https://pypi.org/project/py-chunks/): the Python package.

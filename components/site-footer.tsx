@@ -10,8 +10,10 @@ const footerNav = [
     heading: "Product",
     links: [
       { label: "Documentation", href: "/docs" },
+      { label: "Playground", href: "/playground" },
       { label: "Benchmarks", href: "/benchmarks" },
       { label: "Supported formats", href: "/docs/supported-formats" },
+      { label: "Changelog", href: "/docs/changelog" },
     ],
   },
   {
@@ -20,6 +22,8 @@ const footerNav = [
       { label: "Quick start", href: "/docs/quick-start" },
       { label: "API reference", href: "/docs/api-reference" },
       { label: "Chunking modes", href: "/docs/chunking-modes" },
+      { label: "Structured JSON", href: "/docs/structured-json" },
+      { label: "Report an issue", href: site.links.issues },
     ],
   },
 ];
@@ -56,6 +60,10 @@ export function SiteFooter() {
                     <li key={l.href}>
                       <Link
                         href={l.href}
+                        {...(l.href.startsWith("http") && {
+                          target: "_blank",
+                          rel: "noreferrer",
+                        })}
                         className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                       >
                         {l.label}
@@ -95,7 +103,15 @@ export function SiteFooter() {
         <div className="mt-10 flex flex-col gap-2 border-t border-border/60 pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>
             One <span className="font-mono text-brand">Rust</span> engine · three
-            languages · MIT licensed
+            languages ·{" "}
+            <a
+              href={site.links.license}
+              target="_blank"
+              rel="noreferrer"
+              className="underline-offset-4 transition-colors hover:text-foreground hover:underline"
+            >
+              MIT licensed
+            </a>
           </p>
           <p className="font-mono">© {new Date().getFullYear()} chunk-engine</p>
         </div>
