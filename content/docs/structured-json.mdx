@@ -550,6 +550,10 @@ rules are in
   `language`, `created` / `date`, `modified`), it is also typed.
 - **JSON / JSON Lines**: each block's `location.record` is the record it was
   rendered from. That is what a chunk's `record_range` is computed from.
+- **OpenDocument** comments, headers and footers are in `annotations`, not in
+  the body.
+- **Outlook**: an embedded message is written with a `**Subject:**` label, its
+  recipients and its own `**Attachments:**` list, not as headings.
 - **`.odp`**: each block's `location.slide` is its slide. Slides start with a
   level-2 heading, `Slide N`.
 - **Images** are not blocks in Markdown, notebooks and OpenDocument: a picture's

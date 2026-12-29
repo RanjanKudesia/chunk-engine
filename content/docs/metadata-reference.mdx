@@ -170,8 +170,8 @@ On top of the core and [`blocks`](#blocks-which-json-blocks-a-chunk-came-from), 
 | **IPYNB** | none beyond the core |
 | **EML / MSG** | none per chunk — everything is in `document_metadata` |
 | **MBOX** | per chunk: `message_index`, `message_subject`, `message_from`, `message_date`, `message_id`, `in_reply_to` (`list`), `references` (`list`) — absent on the mailbox title chunk |
-| **ODT** | none beyond the core |
-| **ODP** | `slide_number` (`int`), `slide_title` (`str \| null`) |
+| **ODT** | `default`/`structural`: `header_text`, `footer_text`, when the document has them |
+| **ODP** | `slide_number` (`int`), `slide_title` (`str \| null`). `default`/`structural` also `header_text`, `footer_text`, when the file has them |
 
 <Callout type="warn" title="PDF emits no page_number — in any mode">
   A PDF chunk says which pages it holds in `page_start` and `page_end`.
@@ -457,6 +457,8 @@ CSV has no way to declare whether its first row is a header, so the engine
 infers it: a non-numeric cell above a numeric column reads as a label, and in a
 textual column a first cell whose length differs from the rest reads as a label.
 
+- **`header_row`** holds at most the first 1,024 column names, here and for
+  spreadsheets. `col_count` gives the real number.
 - **`has_header: true`** — `header_row` came from the file, and that row is not
   emitted as data.
 - **`has_header: false`** — the file is headerless. Every row is emitted as
