@@ -45,7 +45,7 @@
  */
 
 import { ChunkError } from "./errors";
-import { charSplit, withOverlap } from "./fitSplit";
+import { atoms, charSplit, render, textAtoms, withOverlap, type Atom } from "./fitSplit";
 import type { Chunk } from "./types";
 
 /** Counts tokens in a string. Any tokenizer: tiktoken, HuggingFace, custom. */
@@ -69,7 +69,11 @@ export interface FitOptions {
   minTokens?: number;
   /** `"forward"` joins an undersized chunk into the one after it. */
   merge?: FitMerge;
-  /** Where to break a chunk that exceeds the budget. */
+  /**
+   * Where to break a chunk that exceeds the budget. Markdown pipe tables are
+   * always cut at rows, repeating the header in every part, and fenced code at
+   * line ends, each part fenced.
+   */
   split?: FitSplit;
   /** `"first"` keeps the leading chunk's values; `"union"` collects both. */
   mergeMetadata?: FitMergeMetadata;
@@ -83,16 +87,15 @@ export interface FitOptions {
    * Tokens shared between consecutive parts of a chunk that had to be split.
    * An integer token count, or a fraction of the budget in `[0, 1)`. Scoped
    * within one engine chunk — overlapping across chunks would smear
-   * `contentType` and structural metadata. Overlapped parts still respect the
-   * budget.
+   * `contentType` and structural metadata. The repeated tail starts at a word
+   * boundary (any character in text with no spaces, a whole line inside a table
+   * or code block) and keeps the separator that stood in the source.
+   * Overlapped parts still respect the budget.
    */
   overlap?: number;
 }
 
 const DEFAULT_BOUNDARY_KEYS: readonly string[] = ["section_heading", "page_number", "sheet_name"];
-
-const SENTENCE_END = /(?<=[.!?])\s+/;
-const PARAGRAPH = /\n\s*\n/;
 
 const SPLITS: ReadonlySet<string> = new Set(["sentence", "paragraph", "hard"]);
 const MERGES: ReadonlySet<string> = new Set(["forward", "none"]);
@@ -113,38 +116,61 @@ function checkEnum(name: string, value: string, allowed: ReadonlySet<string>): v
   }
 }
 
-/** Break `text` into candidate pieces, largest-grain first. */
-function splitText(text: string, how: FitSplit): string[] {
-  let parts: string[];
-  if (how === "paragraph") {
-    parts = text.split(PARAGRAPH).filter((p) => p.trim() !== "");
-  } else if (how === "sentence") {
-    parts = text.split(SENTENCE_END).filter((p) => p.trim() !== "");
-  } else {
-    // "hard" — split on whitespace. Whitespace-free runs (CJK, URLs, base64)
-    // come back whole here; `refitOne` sends those to `charSplit`, the floor
-    // that cannot fail. Mirrors Python's bare `str.split()`, which drops the
-    // empty leading field a `/\s+/` split produces for leading whitespace.
-    parts = text.split(/\s+/).filter((p) => p !== "");
-  }
-  return parts.length > 0 ? parts : [text];
-}
-
-/** Greedily pack `pieces` into runs that fit `budget`. */
-function pack(pieces: string[], counter: TokenCounter, budget: number, joiner: string): string[] {
-  const out: string[] = [];
-  let cur: string[] = [];
+/** Greedily pack consecutive atoms into runs that fit `budget`. */
+function pack(text: string, pieces: Atom[], counter: TokenCounter, budget: number): Atom[][] {
+  const out: Atom[][] = [];
+  let cur: Atom[] = [];
   for (const piece of pieces) {
-    const candidate = cur.length > 0 ? [...cur, piece].join(joiner) : piece;
-    if (cur.length > 0 && counter(candidate) > budget) {
-      out.push(cur.join(joiner));
+    if (cur.length > 0 && counter(render(text, [cur[0]!, piece])) > budget) {
+      out.push(cur);
       cur = [piece];
     } else {
       cur.push(piece);
     }
   }
-  if (cur.length > 0) out.push(cur.join(joiner));
+  if (cur.length > 0) out.push(cur);
   return out;
+}
+
+/** Cut one over-budget text into parts of at most `budget` tokens. */
+function splitParts(
+  text: string,
+  counter: TokenCounter,
+  budget: number,
+  split: FitSplit,
+  overlapTokens: number,
+): string[] {
+  // Reserve room for the overlap so the prepended tail cannot push a part
+  // over the caller's budget.
+  const fitBudget = budget - overlapTokens;
+  const runs: Atom[][] = [];
+  for (const run of pack(text, atoms(text, split, counter, fitBudget), counter, fitBudget)) {
+    if (counter(render(text, run)) <= fitBudget) {
+      runs.push(run);
+      continue;
+    }
+    // A single atom can still exceed the budget (one very long sentence, or
+    // table row). Fall back to words, and below whitespace to the character
+    // floor: CJK, URLs and base64 have no words to cut.
+    const big = run[0]!;
+    let words = textAtoms(text, big.start, big.end, "hard", big.pre, big.suf);
+    if (words.length === 0) words = [big];
+    for (const hard of pack(text, words, counter, fitBudget)) {
+      if (counter(render(text, hard)) <= fitBudget) {
+        runs.push(hard);
+        continue;
+      }
+      const { start, end, pre, suf } = hard[0]!;
+      let pos = start;
+      const wrapped = (piece: string): number => counter(pre + piece + suf);
+      for (const part of charSplit(text.slice(start, end), wrapped, fitBudget)) {
+        runs.push([{ start: pos, end: pos + part.length, pre, suf }]);
+        pos += part.length;
+      }
+    }
+  }
+  if (overlapTokens > 0) return withOverlap(text, runs, counter, budget, overlapTokens);
+  return runs.map((run) => render(text, run));
 }
 
 /**
@@ -382,33 +408,11 @@ function refitOne(
     );
   }
 
-  // Reserve room for the overlap so the prepended tail cannot push a part
-  // over the caller's budget.
-  const fitBudget = overlapTokens > 0 ? budget - overlapTokens : budget;
-  const pieces = pack(splitText(text, split), counter, fitBudget, " ");
-  // A single piece can still exceed the budget (one very long sentence, or a
-  // table row that must not be cut mid-record). Fall back to a coarser split,
-  // and below that to the character floor — a whitespace-free run (CJK, a
-  // URL, base64) must never be emitted over budget.
-  const final: string[] = [];
-  for (const piece of pieces) {
-    if (counter(piece) <= fitBudget) {
-      final.push(piece);
-    } else {
-      for (const hard of pack(splitText(piece, "hard"), counter, fitBudget, " ")) {
-        if (counter(hard) <= fitBudget) {
-          final.push(hard);
-        } else {
-          final.push(...charSplit(hard, counter, fitBudget));
-        }
-      }
-    }
-  }
-  const overlapped = overlapTokens > 0 ? withOverlap(final, counter, budget, overlapTokens) : final;
+  const parts = splitParts(text, counter, budget, split, overlapTokens);
 
-  return overlapped.map((piece, i) => ({
+  return parts.map((piece, i) => ({
     ...c,
     content: piece,
-    metadata: { ...c.metadata, fit_part: i + 1, fit_total: overlapped.length },
+    metadata: { ...c.metadata, fit_part: i + 1, fit_total: parts.length },
   }));
 }

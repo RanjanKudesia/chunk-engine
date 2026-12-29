@@ -26,16 +26,9 @@ const SRC = path.resolve(HERE, "../../js-chunks/src");
 const DST = path.resolve(HERE, "../lib/js-chunks-web/fit");
 const WRITE = process.argv.includes("--write");
 
-/** Import rewrites applied to each vendored file. Kept in one place so the
- *  verify and the write can never disagree about what "identical" means. */
-const REWRITES = {
-  "fitSplit.ts": [['import type { TokenCounter } from "./fit.js";', 'import type { TokenCounter } from "./fit";']],
-  "fit.ts": [
-    ['import { ChunkError } from "./errors.js";', 'import { ChunkError } from "./errors";'],
-    ['import { charSplit, withOverlap } from "./fitSplit.js";', 'import { charSplit, withOverlap } from "./fitSplit";'],
-    ['import type { Chunk } from "./index.js";', 'import type { Chunk } from "./types";'],
-  ],
-};
+/** The vendored files. The only change to each is its relative imports: no
+ *  `.js` suffix, and `./index.js` (the wasm entry point) becomes `./types`. */
+const FILES = ["fit.ts", "fitSplit.ts"];
 
 if (!fs.existsSync(SRC)) {
   console.log("sync-fit: ../js-chunks/src not present — skipping (nothing to compare).");
@@ -44,16 +37,10 @@ if (!fs.existsSync(SRC)) {
 
 /** The vendored body we expect for `name`, i.e. source + import rewrites. */
 function expectedBody(name) {
-  let body = fs.readFileSync(path.join(SRC, name), "utf8");
-  for (const [from, to] of REWRITES[name]) {
-    if (!body.includes(from)) {
-      console.error(`sync-fit: expected import not found in js-chunks/src/${name}:\n  ${from}`);
-      console.error("The source's imports changed. Update REWRITES in this script.");
-      process.exit(2);
-    }
-    body = body.replaceAll(from, to);
-  }
-  return body;
+  return fs
+    .readFileSync(path.join(SRC, name), "utf8")
+    .replaceAll('from "./index.js"', 'from "./types"')
+    .replace(/from "(\.\/\w+)\.js"/g, 'from "$1"');
 }
 
 /** Everything after the vendored header comment (which is ours, not theirs). */
@@ -65,7 +52,7 @@ function vendoredBody(name) {
 }
 
 let drifted = [];
-for (const name of Object.keys(REWRITES)) {
+for (const name of FILES) {
   const want = expectedBody(name);
   const have = fs.existsSync(path.join(DST, name)) ? vendoredBody(name) : null;
   if (have === want) continue;
