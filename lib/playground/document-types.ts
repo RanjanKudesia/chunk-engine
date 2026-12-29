@@ -61,7 +61,7 @@ export interface Span {
   /** The phonetic reading printed above `text` (furigana, pinyin). Not part of
    * the block's text. */
   ruby?: string;
-  /** Word only: text formatted as hidden. */
+  /** Word: text formatted as hidden. PowerPoint: text of a hidden shape. */
   hidden?: true;
 }
 
@@ -119,7 +119,8 @@ export interface Cell {
   rowspan?: number;
   /** Blocks nested inside the cell (tables within tables). */
   blocks?: Block[];
-  /** Word only: some of `text` is formatted as hidden. */
+  /** Word: some of `text` is formatted as hidden. PowerPoint: the table is
+   * in a hidden shape. */
   hidden?: true;
   /** Spreadsheets only: the plain number, where the sheet's format makes
    * `text` show it otherwise (`25%` for `0.25`). */
@@ -169,8 +170,11 @@ export interface Note {
   text: string;
   /** Id of the block that references the note, when resolvable. */
   block?: number;
-  /** Where in that block's text the reference sits, in characters. */
+  /** Where in that block's text the reference sits, in characters. In a
+   * table: over the cells' texts in reading order, one more between cells. */
   offset?: number;
+  /** Word only: some of `text` is formatted as hidden. */
+  hidden?: true;
 }
 
 export interface Comment {
@@ -187,6 +191,8 @@ export interface Comment {
   sheet?: string;
   /** Spreadsheets: the commented cell, `"B7"`. */
   cell?: string;
+  /** Word only: some of `text` is formatted as hidden. */
+  hidden?: true;
 }
 
 export interface Revision {
@@ -204,6 +210,8 @@ export interface HeaderFooter {
   text: string;
   /** In the file, but the document's settings mean it is never displayed. */
   unused?: true;
+  /** Word only: some of `text` is formatted as hidden. */
+  hidden?: true;
 }
 
 export interface Annotations {

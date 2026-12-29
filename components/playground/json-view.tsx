@@ -47,6 +47,7 @@ function CommentThread({ c, all, depth }: { c: Comment; all: Comment[]; depth: n
           {c.sheet ? <span>{c.cell ? `${c.sheet}!${c.cell}` : c.sheet}</span> : null}
           {c.blocks?.length ? <span>on #{c.blocks.join(", #")}</span> : null}
           {c.resolved ? <span className="text-brand">resolved</span> : null}
+          {c.hidden ? <span>hidden text</span> : null}
         </p>
         <p className="whitespace-pre-wrap text-foreground/90">{c.text}</p>
       </div>
@@ -166,6 +167,7 @@ function Annotations({ doc }: { doc: StructuredDocument }) {
                 <span className="mr-2 font-mono text-[10px] text-muted-foreground">
                   {n.kind} {n.id}
                   {n.block !== undefined ? ` → #${n.block}${n.offset !== undefined ? ` @${n.offset}` : ""}` : ""}
+                  {n.hidden ? " · hidden text" : ""}
                 </span>
                 {n.text}
               </li>
@@ -201,6 +203,7 @@ function Annotations({ doc }: { doc: StructuredDocument }) {
                   {h.where} · {h.kind}
                   {h.section ? ` · section ${h.section}` : ""}
                   {h.unused ? " · never displayed" : ""}
+                  {h.hidden ? " · hidden text" : ""}
                 </span>
                 {h.text}
               </li>
