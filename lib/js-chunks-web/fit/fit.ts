@@ -75,7 +75,8 @@ export interface FitOptions {
    * line ends, each part fenced.
    */
   split?: FitSplit;
-  /** `"first"` keeps the leading chunk's values; `"union"` collects both. */
+  /** `"first"` keeps the leading chunk's values (`page_end` names the last page
+   * reached); `"union"` collects both. */
   mergeMetadata?: FitMergeMetadata;
   /** What to do when a single indivisible piece still exceeds the budget. */
   oversize?: FitOversize;
@@ -182,7 +183,8 @@ function splitParts(
  * value.
  *
  * `blocks` says which `getJson` blocks the text came from, so a merged chunk
- * names both sides' either way, ascending and without repeats.
+ * names both sides' either way, ascending and without repeats. Likewise
+ * `page_end` always names the last page the text reaches.
  */
 function mergeMeta(
   a: Record<string, unknown>,
@@ -196,7 +198,11 @@ function mergeMeta(
     );
     merged.blocks = [...new Set(ids)].sort((x, y) => x - y);
   }
-  if (how === "first") return merged;
+  if (how === "first") {
+    const [from, to] = [a, b].map((m) => m.page_end || m.page_number);
+    if (typeof from === "number" && typeof to === "number" && to > from) merged.page_end = to;
+    return merged;
+  }
   for (const [k, v] of Object.entries(b)) {
     if (k === "blocks") continue;
     if (!(k in merged)) {
