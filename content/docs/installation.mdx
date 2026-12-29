@@ -269,6 +269,9 @@ cargo update -p rs-chunks             # upgrade within the requirement
 </LangOnly>
 
 <Callout type="warn" title="Re-index after a chunking upgrade">
+  **0.8.0 changes chunk text and boundaries in many formats**, so rebuild any
+  index made with an earlier version. See the [0.8.0 release notes](/docs/changelog#080).
+
   **0.7.0 changes chunk output in many formats**, so rebuild any index made with
   an earlier version. See the [0.7.0 release notes](/docs/changelog#070).
 
