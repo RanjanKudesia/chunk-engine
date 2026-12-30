@@ -177,10 +177,9 @@ non-function `counter`, an `overlap` at or above the budget, or an unrecognised
 `kind: "invalid-arg"`.
 
 <Callout title="Bigger chunks are not automatically better">
-  It is tempting to raise `minTokens` to pack chunks fuller. Measured on this
-  project's own corpus, raising budget utilisation from 46% to 95% **halved**
-  token-level precision with no gain in answerability. Use `minTokens` to remove
-  genuinely useless fragments, not to fill the budget.
+  It is tempting to raise `minTokens` to pack chunks fuller. A fuller chunk also
+  carries more text that has nothing to do with the question. Use `minTokens`
+  to remove genuinely useless fragments, not to fill the budget.
 </Callout>
 
 ### chunkText

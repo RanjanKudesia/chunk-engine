@@ -94,8 +94,8 @@ and it is worth keeping them apart.
 
 ### Chunk parity — rs ↔ py
 
-**3,222 / 3,222 comparisons byte-identical (100%)**, over every fixture × every
-mode, last re-verified **2026-08-08**.
+**4,748 / 4,748 comparisons byte-identical (100%)**, over every fixture × every
+mode, last re-verified **2026-12-31**.
 
 Every family is identical — OOXML, legacy binary (`.doc` / `.ppt`),
 OpenDocument, email, ebook, PDF, notebook and delimited — including
@@ -107,7 +107,7 @@ stayed at zero mismatches.
 
 ### Image parity — js ↔ py
 
-**374 / 375 fixtures identical**, comparing image *names* and image *bytes*
+**505 / 506 fixtures identical**, comparing image *names* and image *bytes*
 across every format that carries images.
 
 Names matter as much as bytes here. The `rs`↔`py` image check compares two
@@ -116,7 +116,7 @@ that catches a WASM-vs-native difference.
 
 ### PDF parity — js ↔ py
 
-**23 / 24 fixtures identical**, comparing chunks, markdown *and* image bytes
+**47 / 48 fixtures identical**, comparing chunks, markdown *and* image bytes
 across three modes.
 
 ### The one difference, in both js harnesses
@@ -134,14 +134,14 @@ Run from the workspace root, with `py_chunks` built (`maturin develop
 --release`) and `js-chunks` built (`npm run build:wasm && npm run build`):
 
 ```bash
-# Chunk parity, rs <-> py — 3,222 / 3,222
+# Chunk parity, rs <-> py — 4,748 / 4,748
 cd rs-chunks && cargo run --release --example parity_dump > /tmp/parity.jsonl
 cd ../py_chunks && python ../rs-chunks/examples/parity_check.py < /tmp/parity.jsonl
 
-# Image parity, js <-> py — 374 / 375 (dumps from py, then runs the node checker)
+# Image parity, js <-> py — 505 / 506 (dumps from py, then runs the node checker)
 python image_parity.py
 
-# PDF parity, js <-> py — 23 / 24
+# PDF parity, js <-> py — 47 / 48
 python pdf_parity.py
 ```
 

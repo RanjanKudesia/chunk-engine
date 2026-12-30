@@ -22,10 +22,14 @@ is the newest release; for what a registry is serving right now, check
   files from 0.6.1.
 </Callout>
 
-## Unreleased
+## 0.8.3
 
-Chunk text changes for `.doc` and `.ppt` files with numbered lists or headings, so
-re-index those.
+*Released 2026-12-31.*
+
+**Before you upgrade**
+
+- Chunk text changes for `.doc` and `.ppt` files with numbered lists or headings,
+  so re-index those.
 
 **New**
 
@@ -40,6 +44,8 @@ re-index those.
 - `.docx`: a paragraph whose formatting was changed with Track Changes on uses
   its new formatting. Before, the old one could win, for example showing a
   numbered item as a bullet.
+- `.docx`: a block's `comments` in the JSON names each comment once. A comment on
+  a range of text was listed twice.
 
 ## 0.8.2
 

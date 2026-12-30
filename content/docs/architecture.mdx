@@ -78,7 +78,7 @@ something the engine can take, and turn the result back into a native shape.
    stops there — it performs no routing at all. Python is split: a *path* goes
    through a Python-level routing table, and *bytes* go straight into the
    engine's dispatch. Rust callers are already holding a path or a slice.
-2. **Enter dispatch behind a panic boundary.** All eight public dispatch
+2. **Enter dispatch behind a panic boundary.** All ten public dispatch
    functions wrap the parse in `catch_unwind`. A panic anywhere in the engine,
    or in a third-party parser reached from it, becomes
    `ChunkError::Parse("internal parser panic: …")` instead of unwinding into
@@ -216,7 +216,7 @@ flowchart LR
 - **One wheel per platform covers CPython 3.9+.** The binding builds against
   pyo3's `abi3-py39` stable ABI, matching `requires-python = ">=3.9"`. Before
   0.6.1 only 3.13 got a wheel and everyone else fell back to a source build.
-- **The GIL is released around every engine call.** There are 23
+- **The GIL is released around every engine call.** There are 25
   `allow_threads` sites — inside the binding macros, inside the shared `run()`
   helper the hand-written CSV and XLSX functions use, and around each
   individual `next()` pull in the streaming iterators. A long parse does not
@@ -392,12 +392,12 @@ the current recorded baselines; a drop from any of them blocks a change.
 
 | Harness | Compares | Baseline |
 | --- | --- | --- |
-| `parity_dump.rs` → `parity_check.py` | rs ↔ py, chunks **and** Markdown, every fixture × every applicable mode | **3,222 identical / 0 different** |
-| `golden_snapshot.py check` | the whole corpus against a pinned snapshot of `{content, content_type, metadata keys}` | **3,198 cases, 0 changed** |
-| `py_chunks` pytest | the Python suite | **4,876 passed** |
+| `parity_dump.rs` → `parity_check.py` | rs ↔ py, chunks **and** Markdown, every fixture × every applicable mode | **4,748 identical / 0 different** |
+| `golden_snapshot.py check` | the whole corpus against a pinned snapshot of `{content, content_type, metadata keys}` | **4,677 cases, 0 changed** |
+| `py_chunks` pytest | the Python suite | **6,728 passed** |
 | `verify_output.py` | actual extracted **text** against known ground truth, per format family | **201 / 201** |
-| `image_parity.py` → `image_parity_check.mjs` | js ↔ py, image names and image **bytes**, every image-bearing format | **374 / 375** |
-| `pdf_parity.py` → `pdf_parity_check.mjs` | js ↔ py, PDF Markdown + 3 modes + image bytes | **23 / 24** |
+| `image_parity.py` → `image_parity_check.mjs` | js ↔ py, image names and image **bytes**, every image-bearing format | **505 / 506** |
+| `pdf_parity.py` → `pdf_parity_check.mjs` | js ↔ py, PDF Markdown + 3 modes + image bytes | **47 / 48** |
 
 Alongside them: `images_dump.rs` → `images_check.py` and `md_images_dump.rs` →
 `md_images_check.py` extend the rs ↔ py comparison to the `_with_images`
@@ -407,10 +407,10 @@ the same checker.
 
 Three details make these numbers mean something:
 
-- **3,222 is a composition, not a round number.** `parity_dump.rs` emits one
+- **4,748 is a composition, not a round number.** `parity_dump.rs` emits one
   Markdown record plus one record per applicable mode for every fixture it can
-  handle: 353 prose files × 7, 18 delimited files × 4, and 97 spreadsheet
-  files × 7 — 2,471 + 72 + 679 = 3,222. Files over 10 MB and unrecognised
+  handle: 538 prose files × 7, 18 delimited files × 4, and 130 spreadsheet
+  files × 7 — 3,766 + 72 + 910 = 4,748. Files over 10 MB and unrecognised
   extensions are skipped.
 - **The golden snapshot is not a parity check.** rs and py share source, so a
   bug in shared code produces identically wrong output on both sides and reads
@@ -437,11 +437,11 @@ flowchart TD
   RS["rs-chunks (native)"]
   PY["py-chunks (native)"]
   JS["js-chunks (wasm)"]
-  SNAP["golden_snapshot.py<br/>pinned baseline · 3198 cases · 0 changed"]
+  SNAP["golden_snapshot.py<br/>pinned baseline · 4677 cases · 0 changed"]
   TRUTH["verify_output.py<br/>ground-truth text · 201/201"]
-  P1["parity_dump to parity_check<br/>chunks + markdown · 3222/0"]
+  P1["parity_dump to parity_check<br/>chunks + markdown · 4748/0"]
   P2["images_dump · md_images_dump<br/>to their _check.py"]
-  P3["image_parity · pdf_parity<br/>to their .mjs checkers<br/>374/375 · 23/24"]
+  P3["image_parity · pdf_parity<br/>to their .mjs checkers<br/>505/506 · 47/48"]
   RS --- P1 --- PY
   RS --- P2 --- PY
   PY --- P3 --- JS

@@ -269,13 +269,13 @@ app.post("/chunk", upload.single("document"), async (req, res) => {
 
 ## Serverless & bundle size
 
-The WASM binary is **~2.5 MB** (`chunks_wasm_bg.wasm`, identical in the Node and
+The WASM binary is **~4.3 MB**, or ~1.8 MB gzipped (`chunks_wasm_bg.wasm`, identical in the Node and
 web builds); the JS wrapper is a few kilobytes on top. That matters in three
 places:
 
-- **Lambda / Vercel / Cloud Functions.** 2.5 MB fits comfortably inside a zipped
+- **Lambda / Vercel / Cloud Functions.** That fits comfortably inside a zipped
   deployment package. The module is instantiated on the **first call**, not at
-  import, and cached from then on — measured at ~9 ms on a warm local Node 22,
+  import, and cached from then on — measured at ~10 ms on a warm local Node 24,
   so it is a real but small cold-start cost. Warm it at module scope if you care:
 
   ```ts
@@ -288,7 +288,7 @@ places:
   browser app must import `js-chunks/web` explicitly and serve
   `chunks_wasm_bg.wasm` as an asset — see
   [Installation](/docs/installation#bundlers-vitewebpack). Lazy-load it behind a
-  route split; 2.5 MB in your main bundle is not what you want.
+  route split; 4.3 MB in your main bundle is not what you want.
 
 ## Browser
 

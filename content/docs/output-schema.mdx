@@ -231,7 +231,7 @@ flat window over the block stream and has no structure to preserve.
 
 ### One real chunk per type
 
-Every block below is verbatim engine output at default parameters.
+Every block below is real engine output at default parameters.
 
 ```json
 // heading — md/test.md, default
@@ -240,14 +240,14 @@ Every block below is verbatim engine output at default parameters.
   "metadata": { "document_metadata": { "source_type": "md" },
                 "section_heading": null, "section_level": 1, "blocks": [0] } }
 
-// table — md/test.md, default (content abridged to two rows for width)
+// table — md/test.md, default (content cut to three columns and one row)
 { "content": "| Region | Nodes | Avg Latency |\n|---|---:|---:|\n| us-east-1 | 12 | 140 ms |",
   "content_type": "table",
   "metadata": { "document_metadata": { "source_type": "md" },
                 "section_heading": "2.2 Secondary Table — Region Breakdown",
                 "section_level": 3, "blocks": [24] } }
 
-// code_block — md/test.md, default
+// code_block — md/test.md, default (content abridged)
 { "content": "```\n[Source File]\n     │\n     ▼\n[/extract]  ──►  ExtractedData (JSON)\n```",
   "content_type": "code_block",
   "metadata": { "document_metadata": { "source_type": "md" },
@@ -265,7 +265,8 @@ Every block below is verbatim engine output at default parameters.
 { "content": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks…",
   "content_type": "long_single_paragraph",
   "metadata": { "document_metadata": { "source_type": "pdf", "total_pages": 15 },
-                "section_heading": "Abstract", "section_level": 3, "blocks": [7] } }
+                "section_heading": "Abstract", "section_level": 3, "blocks": [7],
+                "page_start": 1, "page_end": 1 } }
 
 // row_document — excel/file_example_XLSX_50.xlsx, mode="row"
 { "content": "0: 1 | First Name: Dulce | Last Name: Abril | Gender: Female | Country: United States | Age: 32 | Date: 15/10/2017 | Id: 1562",
@@ -283,7 +284,7 @@ Every block below is verbatim engine output at default parameters.
                 "has_header": true, "delimiter_detected": ",", "encoding": "auto",
                 "chunk_index": 0, "blocks": [0] } }
 
-// semantic — md/test.md, mode="semantic"
+// semantic — md/test.md, mode="semantic" (content abridged)
 { "content": "Project: temp-doc\nOwner: Platform Team\nDate: 2026-04-21\n\nJump to Metrics | Jump to Architecture | …",
   "content_type": "semantic",
   "metadata": { "avg_block_length": 89, "block_types": ["paragraph"], "chunk_index": 1,
@@ -306,7 +307,8 @@ The metadata is where a mode actually shows itself. Same file, different mode:
                 "document_metadata": { "source_type": "pdf", "total_pages": 15 },
                 "heading_path": ["scholarly works."], "paragraph_count": 4,
                 "section_heading": "scholarly works.", "section_level": 2,
-                "split_part": null, "split_total": null, "blocks": [2, 3, 4, 5] } }
+                "split_part": null, "split_total": null, "blocks": [2, 3, 4, 5],
+                "page_start": 1, "page_end": 1 } }
 
 // mode="sliding_window" — md/test.md  (window_size 3, overlap 1)
 { "content_type": "sliding_window",
@@ -370,14 +372,14 @@ not a struct:
 ```json
 { "source_type": "pdf",  "total_pages": 15 }
 { "source_type": "md",   "total_input_blocks": 90 }
-{ "source_type": "docx", "header_text": null, "footer_text": null, "image_count": 2 }
+{ "header_text": null, "footer_text": null, "image_count": 2 }
 { "source_type": "pptx", "total_slides": 48 }
 { "source_type": "ipynb", "nbformat": "4.0", "kernel": null, "language": null,
   "cell_count": 1, "code_cell_count": 1, "markdown_cell_count": 0 }
 { "source_type": "epub", "title": "Minimal EPUB 3.0", "epub_version": "3.0",
   "creator": null, "creators": [], "contributors": [], "publishers": [], "subjects": [],
   "identifier": "NOID", "identifiers": ["NOID"], "language": "en", "languages": ["en"],
-  "spine_count": 1, "toc": [ … ] }
+  "spine_count": 1, "skipped_spine_items": [], "toc": [ … ] }
 { "source_type": "eml",  "subject": "This is a test message", "from": "John X. Doe <bbb@ddd.com>",
   "to": ["bbb@zzz.org"], "cc": [], "bcc": [], "date": "2001-05-04T14:05:44-04:00",
   "message_id": "15090.61304.110929.45684@aaa.zzz.org", "in_reply_to": [], "references": [],
@@ -397,17 +399,17 @@ most common image bug.
 
 **1. The structural placeholder** — plain `default` / `structural`, no
 `list_images`. The chunk's `content` is the *paragraph text* with an inline
-`[Image: …]` marker, and there is **no `image_name`**. It tells you an image sits
+`[Image]` marker (`[Image: …]` when the picture has alternative text), and there is **no `image_name`**. It tells you an image sits
 here; it does not give you one.
 
 ```json
 // docx/corpus_floating_image.docx, mode="default", list_images off
-{ "content": "A floating image is anchored to this paragraph.\n[Image: Float 1]",
+{ "content": "A floating image is anchored to this paragraph.\n[Image]",
   "content_type": "image",
   "metadata": { "page_number": 1, "section_heading": null, "section_heading_level": null,
                 "footnotes": [], "endnotes": [],
                 "document_metadata": { "header_text": null, "footer_text": null, "image_count": 2 },
-                "blocks": [0, 1] } }
+                "blocks": [0, 1], "page_break_type": "estimated" } }
 ```
 
 **2. The extraction chunk** — with `list_images` on. Its **`content` is the image
@@ -423,7 +425,7 @@ container under that same name.
 // pdf/arxiv_1706.03762_attention.pdf, list_images=True → chunks[0]
 { "content": "image_p3_1.png",
   "content_type": "image",
-  "metadata": { "image_name": "image_p3_1.png" } }
+  "metadata": { "image_name": "image_p3_1.png", "page_start": 3, "page_end": 3 } }
 ```
 
 Turning `list_images` on **replaces** the placeholders with extraction chunks;

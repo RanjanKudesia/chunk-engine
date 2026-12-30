@@ -438,10 +438,9 @@ keeps the whole chunk's `blocks`. A merged chunk's `blocks` lists both sides',
 whatever `merge_metadata` says. The input list is never mutated.
 
 <Callout title="Bigger chunks are not automatically better">
-  It is tempting to raise `min_tokens` to pack chunks fuller. Measured on this
-  project's own corpus, raising budget utilisation from 46% to 95% **halved
-  token-level precision** with no gain in answerability. Use `min_tokens` to
-  remove genuinely useless fragments, not to fill the budget.
+  It is tempting to raise `min_tokens` to pack chunks fuller. A fuller chunk also
+  carries more text that has nothing to do with the question. Use `min_tokens`
+  to remove genuinely useless fragments, not to fill the budget.
 </Callout>
 
 ## Related

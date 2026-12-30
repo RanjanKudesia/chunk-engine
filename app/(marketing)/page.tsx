@@ -31,7 +31,7 @@ export default function Home() {
       <Section
         eyebrow="Coverage"
         title="Milliseconds, not seconds"
-        description="A Rust core does the parsing and segmentation. On a neutral x86 box, over the files all three tools could read, chunk-engine is 84-121x faster than Docling and Unstructured by median time per file — and reads formats they skip."
+        description="A Rust core does the parsing and segmentation. On a neutral x86 box, over the files all three tools could read, chunk-engine 0.6.3 was 84–121× faster than Docling and Unstructured by median time per file — and read formats they skip."
       >
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-sm text-muted-foreground">

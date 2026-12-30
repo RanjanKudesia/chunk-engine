@@ -89,8 +89,9 @@ which runs entirely in your browser (your file never leaves the page).
 Benchmarked against **Docling** and **Unstructured** over a full 654-file corpus
 on a neutral x86 box, with each competitor running its **full documented
 install**. chunk-engine read 634 of 637 legitimate documents (99.5%) and all 31
-format directories, against 78% and 68%. On the files all three could read it is
-**84–121× faster** by median time per file.
+format directories, against 78% and 68%. On the files all three could read, 0.6.3 was
+**84–121× faster** by median time per file; 0.8.3 takes about 1.5× as long as
+0.6.3 on the same files.
 
 The methodology, the disclosed environment, the three documents chunk-engine
 *could not* read, and what the run does **not** measure are all published at

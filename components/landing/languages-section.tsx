@@ -6,13 +6,13 @@ import { InstallTabs } from "@/components/install-tabs";
 
 // Parity facts — three measured baselines, each with a
 // harness that reproduces it. Chunk parity is rs<->py (rs-chunks README
-// "Parity", re-verified 2026-09-10); the image and PDF rows are js<->py, where
+// "Parity", re-verified 2026-12-31); the image and PDF rows are js<->py, where
 // the single difference in each is the same known one: rendering a page needs
 // a rasteriser and there is no PDFium in wasm.
 const parityFacts = [
   "4,748 / 4,748 chunk comparisons byte-identical (100%)",
-  "374 / 375 image-extraction fixtures identical",
-  "23 / 24 PDF fixtures identical (chunks + markdown + images)",
+  "505 / 506 image-extraction fixtures identical",
+  "47 / 48 PDF fixtures identical (chunks + markdown + images)",
 ];
 
 export function LanguagesSection() {

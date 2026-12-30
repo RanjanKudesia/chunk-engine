@@ -201,6 +201,8 @@ export const fitTokensBench = {
 };
 
 export const knownLimitations = [
+  // ../benchmarks/competitive/results/version_063_vs_083.json
+  "The speed figures are for version 0.6.3, and later versions are slower. Timed again on one Mac over the same 414 files, 0.8.3 takes a median 0.193 ms where 0.6.3 takes 0.128 ms, 1.5 times as long (1.1 times in total). Both read 634 of the 637 documents. The comparison with Docling and Unstructured has not been re-run with 0.8.3.",
   "One run per file, no median-of-N. A median-of-3 was attempted and abandoned because it tripled every LibreOffice conversion. Timings are indicative.",
   "A shared 4-vCPU VPS. Noisy neighbours widen variance beyond a dedicated machine. A 121× median gap is far outside that noise; a 1.2× difference would not be.",
   "The harness excludes .json fixtures (a guard against sweeping up its own result files), so JSON coverage is unmeasured on both architectures despite .json being a supported format.",
