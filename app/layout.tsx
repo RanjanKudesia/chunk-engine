@@ -105,7 +105,7 @@ const jsonLd = {
       operatingSystem: "Cross-platform (Python, Node.js, browser, Rust)",
       description: site.description,
       url: SITE_URL,
-      softwareVersion: "0.8.1",
+      softwareVersion: "0.8.2",
       programmingLanguage: languageList.map((l) => l.label),
       downloadUrl: languageList.map((l) => l.registryUrl),
       license: "https://opensource.org/licenses/MIT",
