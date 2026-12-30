@@ -86,7 +86,7 @@ the library: they can change when the file changes or when you upgrade.
 
 | `type` | Fields |
 | --- | --- |
-| `heading` | `level` (1–9), `text`, `spans`, `numbering` — the heading's own number when it is numbered (e.g. `"2."`) |
+| `heading` | `level` (1–9), `text`, `spans`, `numbering` — the number the word processor gives the heading, when it does (e.g. `"2."`) |
 | `paragraph` | `text`, `spans` |
 | `list` | `ordered`, `items` — each item has `level` (0 for the outermost), `text`, `marker`, `spans` and its own `id` |
 | `table` | `rows` → `cells` → `text`, `type`, `colspan`, `rowspan`, `blocks` (nested tables, images). A row that starts to the right of the first grid column has `before`, the number of columns skipped. Word cells can have `hidden`. Spreadsheet cells can have `value` — see [Spreadsheets](#spreadsheets). |

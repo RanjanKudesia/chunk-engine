@@ -80,10 +80,23 @@ are left out, and the indent shows the level:
 | Email, notebooks | As in HTML and Markdown, but letters and Roman numerals in HTML become `1.`, `2.`, `3.` |
 | Legacy `.doc` and `.ppt` | Not read, so there is no number |
 
-Numbers of lists inside table cells are not read, and Word's automatic heading
-numbers are not in `content`; the [structured JSON](/docs/structured-json) has
-them as the heading's `numbering`. The one mode that marks bullets is `semantic`
-on Word files, which starts them with `- `.
+Numbers of lists inside table cells are not read. The one mode that marks
+bullets is `semantic` on Word files, which starts them with `- `.
+
+### Heading numbers
+
+A heading that the word processor numbers (`.docx` family, ODT, RTF) keeps its
+number too, in `content` and wherever the heading is named:
+
+```json
+{
+  "content": "2.1 Fees\nFees are due in 30 days.",
+  "metadata": { "section_heading": "2.1 Fees", "heading_path": "2. Terms > 2.1 Fees" }
+}
+```
+
+In the [structured JSON](/docs/structured-json) the number is the heading's
+`numbering`, and `text` is `Fees`.
 
 ## Order and indexing
 
