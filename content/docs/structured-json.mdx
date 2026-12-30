@@ -606,7 +606,9 @@ rules are in
 
 **Legacy `.doc` and `.ppt`**
 
-- **List items have no `marker`**: the numbers in these files are not read.
+- **A numbered item's `marker`** is counted from the file's own list settings,
+  and so is a `.doc` heading's `numbering`. In `.ppt`, numbering set only on the
+  master slide is not read.
 - **Blocks are the paragraphs the binary reader finds**: headings,
   paragraphs, list items (grouped into lists, with their depth) and tables
   (each row with its own cells). A `.doc` page break is a `page_break`

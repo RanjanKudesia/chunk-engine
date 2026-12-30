@@ -73,19 +73,18 @@ are left out, and the indent shows the level:
 
 | Format | The number in `content` |
 | --- | --- |
-| Word (`.docx` family), OpenDocument, PowerPoint | Counted from the file's own list settings: `1.`, `a)`, `(iv)`, `1.1.` |
+| Word and PowerPoint (also `.doc` and `.ppt`), OpenDocument | Counted from the file's own list settings: `1.`, `a)`, `(iv)`, `1.1.` |
 | PDF, RTF, plain text | The number printed in the file |
 | Markdown | The number as written. A list typed `1.` `1.` `1.` counts 1, 2, 3 |
 | HTML, EPUB | Counted as a browser does, from `start`, `value`, `reversed` and `type`. Numbers hidden with `list-style: none` on the list or item itself are left out; style sheets are not read |
 | Email, notebooks | As in HTML and Markdown, but letters and Roman numerals in HTML become `1.`, `2.`, `3.` |
-| Legacy `.doc` and `.ppt` | Not read, so there is no number |
 
-Numbers of lists inside table cells are not read. The one mode that marks
+Numbers of lists inside table cells are not shown. The one mode that marks
 bullets is `semantic` on Word files, which starts them with `- `.
 
 ### Heading numbers
 
-A heading that the word processor numbers (`.docx` family, ODT, RTF) keeps its
+A heading that the word processor numbers (Word, ODT, RTF) keeps its
 number too, in `content` and wherever the heading is named:
 
 ```json

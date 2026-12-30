@@ -70,9 +70,9 @@ closest Markdown construct rather than dumping plain text.
 | Format | Markdown output |
 | --- | --- |
 | `.docx` | Full fidelity: headings (`#`–`######` from Word heading styles / outline levels), unordered (`- item`) and ordered (`1. item`) lists with per-level indentation, pipe tables, fenced code blocks, hyperlinks as `[text](url)`, page/section breaks as `---`, footnotes/endnotes as `[^id]: text` appended at the end. |
-| `.doc` | H1 → `#`, H2–H3 → `##`, H4+ → `###` (levels come from the file's own paragraph styles); lists → `- item`, indented two spaces per nesting level; tables → one pipe table per table, rows padded to the widest and a single `\| --- \|` separator after the header row; page breaks → `---`. Footnotes, headers, comments, endnotes and text boxes are appended under a `# [Label]` heading each. |
+| `.doc` | H1 → `#`, H2–H3 → `##`, H4+ → `###` (levels come from the file's own paragraph styles); lists → `- item` or `1. item`, indented two spaces per nesting level; tables → one pipe table per table, rows padded to the widest and a single `\| --- \|` separator after the header row; page breaks → `---`. Footnotes, headers, comments, endnotes and text boxes are appended under a `# [Label]` heading each. |
 | `.pptx` | Presentation title → `# Title`; PPTX sections → `# Section`; each slide → `## Slide N: Title`; bullets (`- item` / `1. item`) with indentation; pipe tables; speaker notes as `> **Notes:** …`; slides/sections split by `---`. |
-| `.ppt` | Slide titles → `##`; body placeholders → `- item` bullets (multi-line) or prose; freeform text boxes included; slides split by `---`. |
+| `.ppt` | Slide titles → `##`; body placeholders → `- item` bullets (multi-line), `1. item` where the slide numbers them, or prose; freeform text boxes included; slides split by `---`. |
 | `.pdf` | Headings inferred from font size vs document average → `#` / `##` / `###`; bullet lists normalized to `- item`; tab/space-aligned tables → pipe tables; page boundaries → `---`. |
 | `.html`, `.htm` | H1–H6 → `#`–`######`; ordered/unordered lists; fenced code blocks; pipe tables with an auto-detected header row; `\|` in cells escaped. |
 | `.xlsx`, `.xls` | Each non-empty sheet → `## SheetName` + a pipe table, then the sheet's cell comments as `> **Comment by Ann (B7):** …`; sheets split by `---`. |
