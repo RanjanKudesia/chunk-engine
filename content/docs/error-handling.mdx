@@ -421,6 +421,10 @@ image-only). OCR is not enabled; pass list_images to get one rendered image
 per page.
 ```
 
+A PDF whose pages only draw shapes, which may be letters saved as outlines,
+raises the same error with that said in place of "scanned". A PDF of blank
+pages is not an error: it gives an empty result.
+
 The image path is the exception: `list_images=True` succeeds and returns **one
 image per page** instead of raising.
 

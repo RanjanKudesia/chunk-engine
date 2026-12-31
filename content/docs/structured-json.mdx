@@ -88,11 +88,11 @@ the library: they can change when the file changes or when you upgrade.
 | --- | --- |
 | `heading` | `level` (1–9), `text`, `spans`, `numbering` — the number the word processor gives the heading, when it does (e.g. `"2."`) |
 | `paragraph` | `text`, `spans` |
-| `list` | `ordered`, `items` — each item has `level` (0 for the outermost), `text`, `marker`, `spans` and its own `id` |
-| `table` | `rows` → `cells` → `text`, `type`, `colspan`, `rowspan`, `blocks` (nested tables, images). A row that starts to the right of the first grid column has `before`, the number of columns skipped. Word cells can have `hidden`. Spreadsheet cells can have `value` — see [Spreadsheets](#spreadsheets). |
+| `list` | `ordered`, `items` — each item has `level` (0 for the outermost), `text`, `marker`, `number` (rare), `spans` and its own `id` |
+| `table` | `rows` → `cells` → `text`, `type`, `colspan`, `rowspan`, `blocks` (nested tables, images). In Word, a table nested more than 16 deep is text in its cell; in HTML and ODT every nested table is. A row that starts to the right of the first grid column has `before`, the number of columns skipped. Word cells can have `hidden`. Spreadsheet cells can have `value` — see [Spreadsheets](#spreadsheets). |
 | `code` | `text`, `language` — a code block, or a notebook's code cell |
 | `image` | `alt`, `name` |
-| `drawing` | `alt`, `blocks`, `object`, `shape` — a drawing with no picture behind it: a chart, a shape, SmartArt, an embedded object. `blocks` holds what it contains as content: a chart's title and data table, SmartArt's text. `object` is an embedded object's program id (Word). `shape: true` marks a bare shape with nothing to read; it adds no text to chunks or Markdown. |
+| `drawing` | `alt`, `blocks`, `object`, `shape` — a drawing with no picture behind it: a chart, a shape, SmartArt, an embedded object. `blocks` holds what it contains as content: a chart's title, axis titles and data table, SmartArt's text. `object` is an embedded object's program id (Word). `shape: true` marks a bare shape with nothing to read; it adds no text to chunks or Markdown. |
 | `text_box` | `blocks` — content in a text box, kept together |
 | `page_break`, `section_break` | — |
 
@@ -180,7 +180,9 @@ list that resumes after a heading keeps counting, as it does in Word. Other
 formats give the numbers of their numbered items the same way
 ([where each comes from](/docs/output-schema#list-numbers)). `text` never
 includes the number; chunks put it back. An item with no `marker` gets no
-number in its chunk. From
+number in its chunk. An item has `number` only where its `marker` alone would
+read as another number (a marker with digits of its own, such as `1-2024.`):
+the item's own number, or `null` where it has none. From
 `lists.docx` (first four items of this list shown):
 
 ```json
@@ -487,8 +489,8 @@ rules are in
   start. Numbering that comes only from the slide layout is not read.
 - **SmartArt and charts come after the rest of the slide**, as `drawing`
   blocks, which is also where chunks and markdown put them. A chart's
-  `drawing` holds its data as a table (first row the header) and has no `alt`
-  yet: chart titles are not read. This is `corpus_smartart.pptx`'s one slide:
+  `drawing` holds its title and axis titles as paragraphs, then its data as a
+  table (first row the header). It has no `alt`. This is `corpus_smartart.pptx`'s one slide:
 
   ```json
   { "type": "list", "id": 0, "location": { "slide": 1, "shape": 1 }, "ordered": false, "items": [{ "level": 0, "text": "SmartArt below", "id": 1, "location": { "slide": 1, "shape": 1 } }] },
